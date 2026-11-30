@@ -57,7 +57,7 @@ def select_candidate(event, ref, sha, api):
     if ref != "refs/heads/" + branch:
         raise ValueError("Publish from the default branch")
     if not api("branches/" + quote(branch, safe=""))["protected"]:
-        raise ValueError("Enable the documented default-branch protections before publication")
+        raise ValueError("Enable default-branch protections before publication: require pull requests and the check and review jobs.")
     if "inputs" in event:
         number = event["inputs"]["release_pr"]
     else:

@@ -7,7 +7,6 @@ description: Give PM work a fresh, evidence-based challenge. Use when asked to r
 
 Challenge the draft from an independent reader's perspective before the PM takes the next step. Review AI-assisted and human-authored work by the same standard.
 
-
 ## Frame the review
 
 Read `AGENTS.md`, the [brief-review checks](../../../playbook/brief-review.md), and the [review methods](references/methods.md). Apply them to the decision the artifact serves. Use the named artifact or the clear target in the current exchange. Ask for the target if it is missing or ambiguous.
