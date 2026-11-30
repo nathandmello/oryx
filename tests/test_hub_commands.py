@@ -12,12 +12,15 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import hub_commands
 import pm
+from onboarding_fixtures import reviewed_setup
 
 
 class HubCommandTests(unittest.TestCase):
+    setUp = reviewed_setup
+
     def cli(self, *args, expected=0):
-        result = subprocess.run([sys.executable, str(pm.ROOT / "tools/pm.py"), *args],
-                                capture_output=True, text=True)
+        result = subprocess.run([sys.executable, str(self.root / "tools/pm.py"), *args],
+                                cwd=self.root, capture_output=True, text=True)
         self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
         return result.stdout
 
