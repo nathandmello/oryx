@@ -1,0 +1,259 @@
+[
+  {
+    "args": [
+      "company-onboarding",
+      "plan"
+    ],
+    "payload": {
+      "purpose": "Establish who Corvane serves, how it earns revenue and what it is choosing now.",
+      "sources": [
+        "Corvane Q4 and FY2026 earnings release",
+        "Corvane Q1 2027 earnings release"
+      ]
+    }
+  },
+  {
+    "args": [
+      "company-onboarding",
+      "approve"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "company-onboarding",
+      "propose"
+    ],
+    "payload": {
+      "source_scope": "Corvane Q1 2027 earnings release",
+      "sources": [
+        {
+          "reference": "Corvane Q1 2027 earnings release",
+          "date": "2027-05-06",
+          "checked_on": "2027-12-01",
+          "coverage": "read",
+          "text_file": "earnings-q1.txt"
+        }
+      ],
+      "entries": [
+        {
+          "scope": "company",
+          "topic": "markets",
+          "source": 1,
+          "location": "First Quarter and Recent Business Highlights",
+          "quote": "The number of customers with $140,000 or greater in ARR increased to 996, or 18% year-over-year growth."
+        }
+      ]
+    }
+  },
+  {
+    "args": [
+      "company-onboarding",
+      "accept"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "company",
+      "topic": "customers",
+      "outcome": "reviewed",
+      "pm_reply": "Yes. Larger customers are the base we grow from."
+    }
+  },
+  {
+    "args": [
+      "company-onboarding",
+      "propose"
+    ],
+    "payload": {
+      "source_scope": "Corvane Q4 and FY2026 earnings release",
+      "sources": [
+        {
+          "reference": "Corvane Q4 and FY2026 earnings release",
+          "date": "2027-02-18",
+          "checked_on": "2027-12-01",
+          "coverage": "read",
+          "text_file": "earnings-q4.txt"
+        }
+      ],
+      "entries": [
+        {
+          "scope": "company",
+          "topic": "business-model",
+          "source": 1,
+          "location": "Fourth Quarter and Recent Business Highlights",
+          "quote": "Free Cash Flow was $15.3 million, a $13.3 million increase year-over-year."
+        }
+      ]
+    }
+  },
+  {
+    "args": [
+      "company-onboarding",
+      "accept"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "company",
+      "topic": "economics",
+      "outcome": "reviewed",
+      "pm_reply": "Subscription revenue drives the model, and free cash flow is now positive."
+    }
+  },
+  {
+    "args": [
+      "company-onboarding",
+      "propose"
+    ],
+    "payload": {
+      "source_scope": "Corvane Q4 and FY2026 earnings release",
+      "sources": [
+        {
+          "reference": "Corvane Q4 and FY2026 earnings release",
+          "date": "2027-02-18",
+          "checked_on": "2027-12-01",
+          "coverage": "read",
+          "text_file": "earnings-q4.txt"
+        }
+      ],
+      "entries": [
+        {
+          "scope": "company",
+          "topic": "portfolio",
+          "source": 1,
+          "location": "Fourth Quarter and Recent Business Highlights",
+          "quote": "Built Task Agents, purpose-built AI assistants that monitor dashboards, session playbacks, experiments, and feedback, automatically detect issues, investigate root causes, and recommend next steps."
+        }
+      ]
+    }
+  },
+  {
+    "args": [
+      "company-onboarding",
+      "accept"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "company",
+      "topic": "portfolio",
+      "outcome": "reviewed",
+      "pm_reply": "The agents now sit across the analytics core."
+    }
+  },
+  {
+    "args": [
+      "company-onboarding",
+      "propose"
+    ],
+    "payload": {
+      "source_scope": "Corvane Q4 and FY2026 earnings release",
+      "sources": [
+        {
+          "reference": "Corvane Q4 and FY2026 earnings release",
+          "date": "2027-02-18",
+          "checked_on": "2027-12-01",
+          "coverage": "read",
+          "text_file": "earnings-q4.txt"
+        }
+      ],
+      "entries": [
+        {
+          "scope": "company",
+          "topic": "growth",
+          "source": 1,
+          "location": "CFO quote",
+          "quote": "We ended the year with one of our highest Net New ARR quarters and a record Free Cash Flow for the full year."
+        }
+      ]
+    }
+  },
+  {
+    "args": [
+      "company-onboarding",
+      "accept"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "company",
+      "topic": "growth",
+      "outcome": "reviewed",
+      "pm_reply": "Net new ARR is strong. Enterprise expansion drives it."
+    }
+  },
+  {
+    "args": [
+      "company-onboarding",
+      "propose"
+    ],
+    "payload": {
+      "source_scope": "Corvane Q1 2027 earnings release",
+      "sources": [
+        {
+          "reference": "Corvane Q1 2027 earnings release",
+          "date": "2027-05-06",
+          "checked_on": "2027-12-01",
+          "coverage": "read",
+          "text_file": "earnings-q1.txt"
+        }
+      ],
+      "entries": [
+        {
+          "scope": "company",
+          "topic": "direction",
+          "source": 1,
+          "location": "CFO quote",
+          "quote": "We will continue to invest in our customer’s adoption of our AI technologies as we increase the value that our platform can deliver."
+        }
+      ]
+    }
+  },
+  {
+    "args": [
+      "company-onboarding",
+      "accept"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "company",
+      "topic": "tradeoffs",
+      "outcome": "reviewed",
+      "pm_reply": "How fast we invest in AI adoption is the choice on my mind."
+    }
+  },
+  {
+    "args": [
+      "company-onboarding",
+      "finish"
+    ],
+    "payload": {}
+  }
+]

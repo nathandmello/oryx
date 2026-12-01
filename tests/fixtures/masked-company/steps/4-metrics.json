@@ -1,0 +1,40 @@
+[
+  {
+    "args": [
+      "metric",
+      "set",
+      "arr",
+      "--write"
+    ],
+    "payload": {
+      "approved_by": "Corvane CFO office",
+      "effective_on": "2026-01-01",
+      "source": "Corvane Q4 and FY2026 earnings release, Definitions of Business Metrics",
+      "changes": {
+        "definition": "Annual recurring revenue of subscription agreements at a point in time, based on the terms of customers' contracts.",
+        "formula": "Sum of annual subscription value under contract at the cutoff.",
+        "population": "Subscription agreements, including premium services under subscription terms and Plus customers expected to recur.",
+        "notes": "ARR is an operating metric. It is not GAAP revenue on an annualized basis and not a revenue forecast."
+      }
+    }
+  },
+  {
+    "args": [
+      "metric",
+      "set",
+      "nrr",
+      "--write"
+    ],
+    "payload": {
+      "approved_by": "Corvane CFO office",
+      "effective_on": "2026-01-01",
+      "source": "Corvane Q4 and FY2026 earnings release, Definitions of Business Metrics",
+      "changes": {
+        "definition": "Current Period ARR from the customers present 12 months earlier, divided by their Prior Period ARR.",
+        "formula": "Current Period ARR divided by Prior Period ARR for the same customer cohort.",
+        "denominator": "ARR from all customers as of 12 months before the period end.",
+        "notes": "Current Period ARR includes expansion, net of contraction and attrition. It excludes new customers and overage charges. NRR (TTM) averages the trailing 12-month rates."
+      }
+    }
+  }
+]

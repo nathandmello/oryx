@@ -1,0 +1,287 @@
+[
+  {
+    "args": [
+      "set-remit"
+    ],
+    "payload": {
+      "status": "confirmed",
+      "follow": [],
+      "responsibilities": [
+        {
+          "subject": "product/agents",
+          "role": "owner",
+          "goals": [],
+          "depends_on": []
+        },
+        {
+          "subject": "product/agents/area/mcp",
+          "role": "owner",
+          "goals": [],
+          "depends_on": []
+        }
+      ]
+    }
+  },
+  {
+    "args": [
+      "pm-onboarding",
+      "plan"
+    ],
+    "payload": {
+      "purpose": "Record the PM role and closest working relationships from the two role postings.",
+      "sources": [
+        "Corvane principal PM posting, AI agents and MCP",
+        "Corvane director of PM posting, AI and growth"
+      ],
+      "destinations": [
+        "context/pm/context.md",
+        "context/stakeholders/overview.md"
+      ]
+    }
+  },
+  {
+    "args": [
+      "pm-onboarding",
+      "approve"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "pm-onboarding",
+      "propose"
+    ],
+    "payload": {
+      "source_scope": "Corvane principal PM posting, AI agents and MCP",
+      "sources": [
+        {
+          "reference": "Corvane principal PM posting, AI agents and MCP",
+          "date": "undated",
+          "checked_on": "2027-12-01",
+          "coverage": "read",
+          "text_file": "posting-pm.txt"
+        }
+      ],
+      "entries": [
+        {
+          "scope": "pm",
+          "topic": "role",
+          "source": 1,
+          "location": "About the Role & Team",
+          "quote": "This role is the product lead for this surface area."
+        }
+      ]
+    }
+  },
+  {
+    "args": [
+      "pm-onboarding",
+      "accept"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "pm",
+      "topic": "role",
+      "outcome": "reviewed",
+      "pm_reply": "I lead product for the agents and MCP surfaces."
+    }
+  },
+  {
+    "args": [
+      "pm-onboarding",
+      "propose"
+    ],
+    "payload": {
+      "source_scope": "Corvane principal PM posting, AI agents and MCP",
+      "sources": [
+        {
+          "reference": "Corvane principal PM posting, AI agents and MCP",
+          "date": "undated",
+          "checked_on": "2027-12-01",
+          "coverage": "read",
+          "text_file": "posting-pm.txt"
+        }
+      ],
+      "entries": [
+        {
+          "scope": "pm",
+          "topic": "responsibilities",
+          "source": 1,
+          "location": "Responsibilities",
+          "quote": "Define the direction for Corvane's agents and MCP surfaces over the next 12 to 24 months, and determine the priorities that will guide investment."
+        }
+      ]
+    }
+  },
+  {
+    "args": [
+      "pm-onboarding",
+      "accept"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "pm",
+      "topic": "responsibilities",
+      "outcome": "reviewed",
+      "pm_reply": "Direction and priorities are mine. Engineering owns the build."
+    }
+  },
+  {
+    "args": [
+      "pm-onboarding",
+      "propose"
+    ],
+    "payload": {
+      "source_scope": "Corvane principal PM posting, AI agents and MCP",
+      "sources": [
+        {
+          "reference": "Corvane principal PM posting, AI agents and MCP",
+          "date": "undated",
+          "checked_on": "2027-12-01",
+          "coverage": "read",
+          "text_file": "posting-pm.txt"
+        }
+      ],
+      "entries": [
+        {
+          "scope": "pm",
+          "topic": "expectations",
+          "source": 1,
+          "location": "Measures of Success",
+          "quote": "Increased adoption of existing agents and MCP capabilities, complemented by new agentic products that address emerging customer needs."
+        }
+      ]
+    }
+  },
+  {
+    "args": [
+      "pm-onboarding",
+      "accept"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "pm",
+      "topic": "expectations",
+      "outcome": "reviewed",
+      "pm_reply": "Adoption is the measure the team watches."
+    }
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "pm",
+      "topic": "aspirations",
+      "outcome": "open",
+      "pm_reply": "I'd like more time with customers. Let's leave that open for now."
+    }
+  },
+  {
+    "args": [
+      "pm-onboarding",
+      "propose"
+    ],
+    "payload": {
+      "source_scope": "Corvane director of PM posting, AI and growth",
+      "sources": [
+        {
+          "reference": "Corvane director of PM posting, AI and growth",
+          "date": "undated",
+          "checked_on": "2027-12-01",
+          "coverage": "read",
+          "text_file": "posting-director.txt"
+        }
+      ],
+      "entries": [
+        {
+          "scope": "stakeholder",
+          "topic": "reporting",
+          "source": 1,
+          "location": "About the Role & Team",
+          "quote": "As Director of Product Management for AI & Growth, you’ll lead our Agentic Corvane and Growth teams.",
+          "interpretation": "The director of product management for AI and growth leads the PM's team."
+        }
+      ]
+    }
+  },
+  {
+    "args": [
+      "pm-onboarding",
+      "accept"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "pm-onboarding",
+      "propose"
+    ],
+    "payload": {
+      "source_scope": "Corvane principal PM posting, AI agents and MCP",
+      "sources": [
+        {
+          "reference": "Corvane principal PM posting, AI agents and MCP",
+          "date": "undated",
+          "checked_on": "2027-12-01",
+          "coverage": "read",
+          "text_file": "posting-pm.txt"
+        }
+      ],
+      "entries": [
+        {
+          "scope": "stakeholder",
+          "topic": "collaboration",
+          "source": 1,
+          "location": "Responsibilities",
+          "quote": "Partner closely with the field organization to enable them to position, demo, and support AI Agent products effectively."
+        }
+      ]
+    }
+  },
+  {
+    "args": [
+      "pm-onboarding",
+      "accept"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "pm",
+      "topic": "stakeholders",
+      "outcome": "reviewed",
+      "pm_reply": "My director, design and engineering leads, and the field team."
+    }
+  },
+  {
+    "args": [
+      "pm-onboarding",
+      "finish"
+    ],
+    "payload": {}
+  }
+]
