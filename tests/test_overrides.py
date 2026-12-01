@@ -353,6 +353,11 @@ class OverrideTests(unittest.TestCase):
                                                                     "stop_hook_active": False, "session_id": "first"})
                     self.assertEqual((stop.returncode, json.loads(stop.stdout)), (0, {}), stop.stderr)
             self.assertEqual(self.shell("claude"), {})
+            # Before setup, other shell commands still need an intact client sandbox.
+            with patch.dict(os.environ, CLAUDE_CODE_REMOTE="true"):
+                self.assertIn("Hosted Claude Code", self.shell("claude")["permissionDecisionReason"])
+            self.assertEqual(self.shell("codex", permission_mode="bypassPermissions")["permissionDecision"], "deny")
+            self.assertIn("agent claude", self.shell(None)["permissionDecisionReason"])
             self.assertIn("Run python3 tools/pm.py init-workspace", self.shell(
                 "claude", tool_input={"command": "python3 tools/pm.py init-workspace --owner PM; echo \"exit=$?\""})["permissionDecisionReason"])
             command = 'python3 tools/pm.py init-workspace --owner "Fixture PM" --delivery-system Linear'

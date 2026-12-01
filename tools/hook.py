@@ -461,8 +461,9 @@ def edit_guard(root, cwd, payload, client=None):
     installed = private is not None
     if not installed:
         private = root / pm.storage.STUDIO
-        if tool in SHELL_TOOLS:
-            return workspace_setup(root, cwd, inputs) or {}
+        setup = workspace_setup(root, cwd, inputs) if tool in SHELL_TOOLS else None
+        if setup:
+            return setup
     if tool in SHELL_TOOLS:
         reason = pm.agent_session.shell_unprotected(root, client, payload, pm.CLAUDE_SANDBOX)
         if reason is None:
