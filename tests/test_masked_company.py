@@ -32,6 +32,13 @@ class MaskedCompanyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "fresh Studio"):
             masked_company.seed(self.root)
 
+    def test_fixture_leaves_a_started_capture_plan_alone(self):
+        plan = {"revision": 0, "purpose": "Capture company context", "sources": ["Company overview deck"]}
+        masked_company.pm(self.root, ["company-onboarding", "plan"], plan)
+        with self.assertRaisesRegex(ValueError, "fresh Studio"):
+            masked_company.seed(self.root)
+        self.assertEqual(self.cli("company-onboarding", "status")["revision"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

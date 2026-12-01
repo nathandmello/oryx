@@ -64,7 +64,10 @@ def seed(root):
     """Onboard the fixture company, then add its metrics, initiatives and roadmap."""
     root = Path(root).resolve()
     today = date.today().isoformat()
-    if pm(root, ["onboarding", "status"])["revision"] or (root / "studio/context/company/overview.md").exists():
+    # A started walkthrough or capture plan has a revision. Never replace a PM's progress.
+    # Product capture needs a selected product, which advances the walkthrough first.
+    started = any(pm(root, [command, "status"]).get("revision") for command in REVISIONED[:3])
+    if started or (root / "studio/context/company/overview.md").exists():
         raise ValueError("Seed only a fresh Studio")
     revisions, names = {}, {}
     for path in sorted((FIXTURE / "steps").glob("*.json")):
