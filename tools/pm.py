@@ -398,6 +398,10 @@ def check_workspace(root: Path, system_texts: dict[str, str], *, validate_profil
         if not path.is_file():
             continue
         parts = path.relative_to(private).parts
+        if parts[0] == session_journal.HOME.parts[0]:
+            # Git ignores this local storage. Listed files would reach the next sync.
+            errors.append(f"{label}: keep local journal storage out of Studio Git. Ignore {session_journal.IGNORE}")
+            continue
         if len(parts) == 2 and parts[0] == initiative_store.APPROVAL_HOME and path.suffix == ".json":
             continue  # registrations() verifies the corresponding product history below.
         if (len(parts) == 3 and parts[:2] == ("workspace", "forecasts") and path.suffix == ".json"):

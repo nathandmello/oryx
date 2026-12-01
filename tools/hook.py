@@ -525,6 +525,8 @@ def edit_reason(root, private, requested, content):
            or private in path.parents and pm.opportunities.path_kind(path.relative_to(private)) == "register"
            for path in (requested, target)):
         return "Use pm.py initiative propose for register changes. The PM reviews and approves the proposal."
+    if any(path.is_relative_to(private / session_journal.HOME.parts[0]) for path in (requested, target)):
+        return "Use pm.py journal to manage the session journal."
     if private / pm.company_onboarding.FILE in (requested, target):
         return "Use pm.py company-onboarding to preserve the approved source scope and reviewed items."
     if private / pm.company_onboarding.PM_FILE in (requested, target):
