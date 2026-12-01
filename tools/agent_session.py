@@ -23,12 +23,14 @@ CODEX_APPROVALS = {"sandbox_approval": False, "rules": False, "mcp_elicitations"
 # Clients load these local instruction files from the checkout root.
 CLIENT_INSTRUCTIONS = ("CLAUDE.local.md", "AGENTS.override.md")
 CODEX_SYSTEM_CONFIG = Path("/etc/codex/config.toml")
+# Hooks run Git in Studio outside the client sandbox. Git config and hooks can run commands.
+STUDIO_READ_ONLY = (APPROVAL_HOME, ".git/config", ".git/config.worktree", ".git/hooks")
 
 
 def codex_filesystem(studio):
-    """Codex's own write boundary. Studio is writable and PM approval receipts stay read-only."""
-    return {":root": "read", ":tmpdir": "write", ":slash_tmp": "write",
-            str(studio): "write", str(studio / APPROVAL_HOME): "read"}
+    """Codex's own write boundary. Studio is writable. Approval receipts and Git executables stay read-only."""
+    return {":root": "read", ":tmpdir": "write", ":slash_tmp": "write", str(studio): "write",
+            **{str(studio / name): "read" for name in STUDIO_READ_ONLY}}
 
 
 def toml_table(values):
@@ -50,7 +52,7 @@ def codex_config():
 def claude_sandbox(core):
     """The project Claude Code sandbox. Deny wins over allow, so list each core entry."""
     denied = [f"./{name}" for name in sorted({*core, ".git"})]
-    denied += [f"./{STUDIO}/{APPROVAL_HOME}", *(f"./{name}" for name in CLIENT_INSTRUCTIONS)]
+    denied += [*(f"./{STUDIO}/{name}" for name in STUDIO_READ_ONLY), *(f"./{name}" for name in CLIENT_INSTRUCTIONS)]
     return {"enabled": True, "failIfUnavailable": True, "allowUnsandboxedCommands": False,
             "filesystem": {"denyWrite": denied}}
 

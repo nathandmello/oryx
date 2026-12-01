@@ -125,6 +125,9 @@
         "./tests",
         "./tools",
         "./studio/.oryx-approvals",
+        "./studio/.git/config",
+        "./studio/.git/config.worktree",
+        "./studio/.git/hooks",
         "./CLAUDE.local.md",
         "./AGENTS.override.md"
       ]

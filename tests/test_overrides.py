@@ -325,6 +325,10 @@ class OverrideTests(unittest.TestCase):
         denied = pm.CLAUDE_SANDBOX["filesystem"]["denyWrite"]
         for entry in {path.split("/")[0] for path in tracked} | {".git"}:
             self.assertIn("./" + entry, denied)
+        # Hooks run Git in Studio outside the sandbox, so its config and hooks stay read-only.
+        for entry in (".git/config", ".git/hooks"):
+            self.assertIn(f"./studio/{entry}", denied)
+            self.assertIn(f'"studio/{entry}" = "read"', texts[".codex/config.toml"])
         settings = json.loads(texts[".claude/settings.json"])
         settings["sandbox"]["filesystem"]["denyWrite"].append("./tools/**")
         hooks = json.loads(texts[".codex/hooks.json"])
