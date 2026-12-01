@@ -490,13 +490,16 @@ def edit_guard(root, cwd, payload, client=None):
             content = "\n".join(item.get("new_string", "") for item in inputs.get("edits", []))
         edits.append((inputs["file_path"], content))
 
-    if installed and not edits and tool in {"apply_patch", "Write", "Edit", "MultiEdit", "NotebookEdit"}:
+    if not edits and tool in {"apply_patch", "Write", "Edit", "MultiEdit", "NotebookEdit"}:
         return deny("Cannot resolve the edit target. Use a workspace path.")
     setup = None
     for value, content in edits:
         requested = Path(abspath(cwd / value))
-        if installed and any(path.is_relative_to(root) and private not in path.parents
-                             for path in (requested, requested.resolve())):
+        targets = (requested, requested.resolve())
+        if not installed and any(path.is_relative_to(root) for path in targets):
+            # Core is read-only and studio/ does not exist yet. Only the setup command creates it.
+            return deny(f"Set up Studio before editing files in this checkout. Run {SETUP_COMMAND}.")
+        if any(path.is_relative_to(root) and private not in path.parents for path in targets):
             return deny("Core is read-only in PM sessions. Use pm.py override set for workspace rules.")
         for path in {requested, requested.resolve()}:
             if installed and path.is_relative_to(private):

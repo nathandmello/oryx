@@ -362,6 +362,16 @@ class OverrideTests(unittest.TestCase):
                 self.assertIn("Hosted Claude Code", self.shell("claude")["permissionDecisionReason"])
             self.assertEqual(self.shell("codex", permission_mode="bypassPermissions")["permissionDecision"], "deny")
             self.assertIn("agent claude", self.shell(None)["permissionDecisionReason"])
+            # Before setup, file tools cannot change core or create studio/ either.
+            for client, tool, inputs in (
+                    ("claude", "Write", {"file_path": str(self.root / "tools/hook.py"), "content": "x"}),
+                    ("claude", "Edit", {"file_path": "studio/notes.md", "new_string": "x"}),
+                    ("codex", "apply_patch", {"input": "*** Begin Patch\n*** Update File: AGENTS.md\n@@\n+x\n*** End Patch"}),
+                    ("codex", "apply_patch", {"input": "no patch headers"})):
+                with self.subTest(client=client, tool=tool):
+                    payload = {"hook_event_name": "PreToolUse", "cwd": str(self.root), "tool_name": tool, "tool_input": inputs}
+                    reply = hook.edit_guard(self.root, self.root, payload, client)["hookSpecificOutput"]
+                    self.assertEqual(reply["permissionDecision"], "deny")
             self.assertIn("Run python3 tools/pm.py init-workspace", self.shell(
                 "claude", tool_input={"command": "python3 tools/pm.py init-workspace --owner PM; echo \"exit=$?\""})["permissionDecisionReason"])
             command = 'python3 tools/pm.py init-workspace --owner "Fixture PM" --delivery-system Linear'
