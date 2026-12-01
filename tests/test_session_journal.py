@@ -4,9 +4,11 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from datetime import datetime, timezone
 import errno
+import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import sqlite3
 import subprocess
 import stat
@@ -31,6 +33,8 @@ class JournalTests(unittest.TestCase):
         self.root = self.base / "install"
         self.studio = self.root / "studio"
         self.studio.mkdir(parents=True)
+        self.git_init(self.studio)
+        # Older releases kept journals in the user's state directory. Isolate that legacy location.
         self.env = patch.dict(os.environ, XDG_STATE_HOME=str(self.base / "state"),
                               CLAUDE_CONFIG_DIR=str(self.base / "claude"), CODEX_HOME=str(self.base / "codex"))
         self.env.start()
@@ -40,6 +44,26 @@ class JournalTests(unittest.TestCase):
         timer.start()
         self.addCleanup(timer.stop)
         self.session = "abf38f20-b186-4721-bbfe-178576779572"
+
+    @staticmethod
+    def git_init(path):
+        subprocess.run(["git", "init", "-q", "--initial-branch=main", str(path)], check=True)
+
+    def legacy_store(self, studio, *, enabled=True, paused=None):
+        """Build a store where releases before 0.17 kept it, with their per-checkout key."""
+        identity = studio.stat()
+        birth = journal._birth_time(studio, identity)
+        instance = f":{identity.st_dev}:{identity.st_ino}:{birth or 'privacy-only'}"
+        key = hashlib.sha256(os.fsencode(studio) + instance.encode()).hexdigest()
+        folder = self.base / "state/oryx/journals" / key
+        folder.mkdir(mode=0o700, parents=True)
+        for directory in (folder.parent, folder.parent.parent, folder.parent.parent.parent):
+            directory.chmod(0o700)
+        with journal._database(folder, create=True) as db:
+            db.execute("UPDATE policy SET enabled=?", (int(enabled),))
+            if paused:
+                db.execute("INSERT INTO pauses VALUES (?,?,1,1)", paused)
+        return folder
 
     def hook(self, event, client="codex", session=None, scope=None, **fields):
         payload = {"hook_event_name": event, "session_id": session or self.session, "cwd": str(self.root), **fields}
@@ -72,23 +96,36 @@ class JournalTests(unittest.TestCase):
             self.hook("UserPromptSubmit", client, prompt="Excluded before consent")
         self.assertEqual(journal.status(self.studio)["retention_days"], 90)
         self.assertFalse(journal.off_record(self.studio, "codex", self.session))
+        self.assertFalse((self.studio / ".oryx").exists())
         self.assertFalse((self.base / "state").exists())
         journal.configure(self.studio, enabled=True)
         self.hook("UserPromptSubmit", turn_id="t1", prompt="An admitted exchange.")
         path = journal.location(self.studio)
-        for parent in (path, path.parent, path.parent.parent):
-            self.assertEqual(stat.S_IMODE(parent.stat().st_mode), 0o700)
+        self.assertEqual(path, self.studio / ".oryx/journal")
+        for directory in (path, path.parent):
+            self.assertEqual(stat.S_IMODE(directory.stat().st_mode), 0o700)
         self.assertEqual(stat.S_IMODE((path / "journal.sqlite3").stat().st_mode), 0o600)
-        # Recovery archives the complete installation, including ignored files and .git.
-        (self.root / ".git").mkdir()
+        # Oryx writes nothing outside the installation.
+        self.assertFalse((self.base / "state").exists())
+        # This Studio has no seeded rule. A local exclude keeps its tracked files unchanged.
+        self.assertIn("/.oryx/", (self.studio / ".git/info/exclude").read_text().splitlines())
+        status = subprocess.run(["git", "-C", str(self.studio), "status", "--porcelain", "--ignored=no"],
+                                capture_output=True, text=True, check=True)
+        self.assertEqual(status.stdout, "")
+        # Recovery archives the complete installation, including the journal.
+        self.git_init(self.root)
         store = self.root / ".git/archive"
         store.mkdir()
         archive = store / "restore.tar.gz"
-        snapshots.create(self.root, store, archive)
+        with patch.object(journal, "_folder_lock", wraps=journal._folder_lock) as lock:
+            snapshots.create(self.root, store, archive)
+        lock.assert_any_call(path, exclusive=True)
         with tarfile.open(archive) as saved:
-            self.assertFalse(any("journal" in member.name for member in saved))
+            member = saved.extractfile("studio/.oryx/journal/journal.sqlite3")
+            self.assertEqual(member.read(), (path / "journal.sqlite3").read_bytes())
         other = self.base / "elsewhere/studio"
         other.mkdir(parents=True)
+        self.git_init(other)
         self.assertNotEqual(journal.location(other), path)
         self.assertFalse(journal.status(other)["enabled"])
         (path / "journal.sqlite3").chmod(0o644)
@@ -96,22 +133,37 @@ class JournalTests(unittest.TestCase):
             journal.status(self.studio)
         self.assertTrue(journal.off_record(self.studio, "codex", self.session))
 
-    def test_reject_repo_symlink_and_hardlink_redirects(self):
-        for state in (self.root, self.studio, self.root / ".git/backup"):
-            with self.subTest(state=state), patch.dict(os.environ, XDG_STATE_HOME=str(state)), self.assertRaises(ValueError):
-                journal.configure(self.studio, enabled=True)
+    def test_reject_redirects_hardlinks_and_journals_git_would_track(self):
+        bare = self.base / "bare"
+        bare.mkdir()
+        with self.assertRaises(ValueError):
+            journal.configure(bare, enabled=True)
         other = self.base / "other"
-        other.mkdir()
-        (other / ".git").mkdir()
-        (other / ".git/HEAD").write_text("ref: refs/heads/main\n")
-        with patch.dict(os.environ, XDG_STATE_HOME=str(other / "stash")), self.assertRaises(ValueError):
-            journal.configure(self.studio, enabled=True)
-        (self.base / "state").symlink_to(other, target_is_directory=True)
+        other.mkdir(mode=0o700)
+        (self.studio / ".oryx").symlink_to(other, target_is_directory=True)
         with self.assertRaises(ValueError):
             journal.configure(self.studio, enabled=True)
-        (self.base / "state").unlink()
+        (self.studio / ".oryx").unlink()
+        (self.studio / ".oryx").mkdir(mode=0o755)
+        (self.studio / ".oryx").chmod(0o755)
+        with self.assertRaises(ValueError):
+            journal.configure(self.studio, enabled=True)
+        (self.studio / ".oryx").rmdir()
+        # A rule that un-ignores the journal outranks the local exclude. Nothing is written.
+        (self.studio / ".gitignore").write_text("!/.oryx/\n")
+        with self.assertRaisesRegex(ValueError, "out of Studio Git"):
+            journal.configure(self.studio, enabled=True)
+        self.assertFalse((self.studio / ".oryx").exists())
+        (self.studio / ".gitignore").write_text("/.oryx/\n")
         journal.configure(self.studio, enabled=True)
-        os.link(journal.location(self.studio) / "journal.sqlite3", self.base / "second")
+        file = journal.location(self.studio) / "journal.sqlite3"
+        # A tracked journal is not ignored, so journal access stops.
+        subprocess.run(["git", "-C", str(self.studio), "add", "-f", str(file)], check=True)
+        with self.assertRaises(ValueError):
+            journal.status(self.studio)
+        subprocess.run(["git", "-C", str(self.studio), "rm", "-q", "--cached", str(file)], check=True)
+        journal.status(self.studio)
+        os.link(file, self.base / "second")
         with self.assertRaises(ValueError):
             journal.status(self.studio)
 
@@ -302,84 +354,76 @@ class JournalTests(unittest.TestCase):
         self.assertIsNone(journal.resolve_reference(self.studio,key,scope=scope))
         self.assertIsNone(journal.latest_reference(self.studio,"codex",self.session,scope=scope))
 
-    def test_owner_can_find_expire_and_erase_an_orphan_after_a_move(self):
-        journal.configure(self.studio, enabled=True, days=1)
-        old_id = journal.status(self.studio)["store_id"]
-        old_file = journal.location(self.studio) / "journal.sqlite3"
-        self.hook("UserPromptSubmit", turn_id="old", prompt="Private old exchange")
-        self.clock += 18 * 3600
-        self.hook("UserPromptSubmit", turn_id="new", prompt="Recent orphan exchange")
-        self.clock += 12 * 3600
-        moved = self.base / "elsewhere/studio"
-        moved.parent.mkdir()
-        self.studio.rename(moved)
-        self.assertFalse(journal.status(moved)["enabled"])
-        self.studio.mkdir()
-        self.assertFalse(journal.status(self.studio)["enabled"])
-        journal.configure(self.studio, enabled=True)
-        self.hook("UserPromptSubmit", turn_id="independent", prompt="Other Studio conversation")
-        live_file = journal.location(self.studio) / "journal.sqlite3"
-        live_id = journal.status(self.studio)["store_id"]
-        with patch.object(sqlite3, "connect", side_effect=AssertionError("inventory opened a database")):
-            inventory = journal.stores()["stores"]
-        self.assertEqual({row["store_id"] for row in inventory}, {old_id, live_id})
-        self.assertTrue(all(set(row) == {"store_id", "modified"} for row in inventory))
-        before = live_file.read_bytes()
-        self.assertEqual(journal.maintain_store(old_id)["status"], "pruned")
-        with sqlite3.connect(old_file) as db:
-            self.assertEqual(db.execute("SELECT native FROM turns").fetchall(), [("new",)])
-        self.assertEqual(journal.maintain_store(old_id, erase=True)["status"], "deleted")
-        self.assertFalse(old_file.exists())
-        self.assertEqual(journal.maintain_store(old_id, erase=True)["status"], "absent")
-        self.assertEqual(live_file.read_bytes(), before)
-        self.assertEqual([row["store_id"] for row in journal.stores()["stores"]], [live_id])
-        with self.assertRaises(ValueError):
-            journal.maintain_store("../other", erase=True)
-        with patch.dict(os.environ, PM_HUB_PROTECTED_ROOT=str(self.root)), self.assertRaises(ValueError):
-            journal.stores()
+    def test_legacy_store_moves_into_studio_once_with_consent_and_pauses(self):
+        legacy = self.legacy_store(self.studio, paused=("claude", self.session))
+        self.hook("UserPromptSubmit", turn_id="t1", prompt="Recorded after the move.")
+        self.assertTrue(journal.status(self.studio)["enabled"])
+        self.assertTrue(journal.off_record(self.studio, "claude", self.session))
+        self.assertEqual([row["text"] for row in self.rows()][:1], ["Recorded after the move."])
+        self.assertFalse(legacy.exists())
+        self.assertEqual(journal.stores(), {"stores": []})
+        new = journal.location(self.studio) / "journal.sqlite3"
+        self.assertEqual(new.stat().st_nlink, 1)
+        # A second store at the old key never replaces the journal already in Studio.
+        again = self.legacy_store(self.studio, enabled=False)
+        self.assertTrue(journal.status(self.studio)["enabled"])
+        self.assertTrue((again / "journal.sqlite3").exists())
+        self.assertEqual([row["store_id"] for row in journal.stores()["stores"]], [again.name])
 
-    def test_unsupported_filesystem_preserves_ordinary_processing_and_explicit_privacy(self):
-        with patch.object(journal, "_birth_time", return_value=None):
-            self.assertFalse(journal.status(self.studio)["available"])
-            self.assertFalse(journal.off_record(self.studio, "codex", self.session))
-            with self.assertRaisesRegex(ValueError, "creation time"):
-                journal.configure(self.studio, enabled=True)
-            self.hook("UserPromptSubmit", turn_id="plain", prompt="Ordinary input")
-            self.assertFalse((self.base / "state").exists())
-            journal.set_off_record(self.studio, "codex", self.session, True)
+    def test_legacy_store_copies_across_devices_and_retries_after_failure(self):
+        legacy = self.legacy_store(self.studio)
+        original = (legacy / "journal.sqlite3").read_bytes()
+        cross_device = OSError(errno.EXDEV, "Invalid cross-device link")
+        with patch.object(journal.os, "link", side_effect=cross_device), \
+                patch.object(journal, "_copy", side_effect=OSError(errno.ENOSPC, "full")):
+            with self.assertRaisesRegex(ValueError, "earlier journal"):
+                journal.status(self.studio)
             self.assertTrue(journal.off_record(self.studio, "codex", self.session))
-            journal.set_off_record(self.studio, "codex", self.session, False)
-            self.assertFalse(journal.off_record(self.studio, "codex", self.session))
-            self.assertEqual(self.rows(), [])
+        self.assertEqual((legacy / "journal.sqlite3").read_bytes(), original)
+        self.assertFalse((self.studio / ".oryx/journal").exists())
+        with patch.object(journal.os, "link", side_effect=cross_device):
+            self.assertTrue(journal.status(self.studio)["enabled"])
+        self.assertFalse(legacy.exists())
+        self.assertEqual((self.studio / ".oryx/journal/journal.sqlite3").read_bytes(), original)
+
+    def test_recording_does_not_need_directory_creation_time(self):
+        with patch.object(journal, "_birth_time", return_value=None):
+            journal.configure(self.studio, enabled=True)
+            self.hook("UserPromptSubmit", turn_id="plain", prompt="Ordinary input")
+            self.assertEqual(self.rows()[0]["text"], "Ordinary input")
 
     def test_recreated_studio_at_same_path_does_not_inherit_recording(self):
         journal.configure(self.studio, enabled=True)
-        first_id = journal.status(self.studio)["store_id"]
         self.hook("UserPromptSubmit", turn_id="first", prompt="Previous checkout")
-        self.studio.rmdir()
+        shutil.rmtree(self.studio)
         self.studio.mkdir()
-        self.assertNotEqual(journal.location(self.studio).name, first_id)
+        self.git_init(self.studio)
         self.assertFalse(journal.status(self.studio)["enabled"])
         self.hook("UserPromptSubmit", turn_id="later", prompt="Fresh checkout")
         self.assertEqual(self.rows(), [])
-        self.assertEqual(journal.stores()["stores"][0]["store_id"], first_id)
+        self.assertFalse((self.studio / ".oryx").exists())
 
-    def test_owner_lifecycle_commands_work_without_studio(self):
+    def test_owner_lists_and_erases_older_release_stores_without_studio(self):
         # Use the actual dispatcher from the core checkout. The isolated state directory belongs to this test.
-        journal.configure(self.studio, enabled=True)
-        store = journal.status(self.studio)["store_id"]
-        self.studio.rename(self.base / "removed")
+        removed = self.base / "removed"
+        removed.mkdir()
+        store = self.legacy_store(removed).name
         cli = [sys.executable, str(Path(__file__).resolve().parents[1] / "tools/pm.py"), "journal"]
         env = dict(os.environ)
         env.pop("PM_HUB_PROTECTED_ROOT", None)
-        for argv, field, expected in [(["stores"], "stores", store),
-                                      (["prune", "--store", store], "status", "pruned"),
-                                      (["delete-store", store], "status", "deleted")]:
+        with patch.object(sqlite3, "connect", side_effect=AssertionError("inventory opened a database")):
+            self.assertEqual(set(journal.stores()["stores"][0]), {"store_id", "modified"})
+        for argv, field, expected in [(["stores"], "stores", store), (["delete-store", store], "status", "deleted")]:
             completed = subprocess.run(cli + argv, cwd=self.base, env=env, capture_output=True, text=True)
             self.assertEqual(completed.returncode, 0, completed.stderr + completed.stdout)
             result = json.loads(completed.stdout)[field]
             self.assertEqual(result[0]["store_id"] if field == "stores" else result, expected)
         self.assertEqual(journal.stores(), {"stores": []})
+        self.assertEqual(journal.delete_store(store)["status"], "absent")
+        with self.assertRaises(ValueError):
+            journal.delete_store("../other")
+        with patch.dict(os.environ, PM_HUB_PROTECTED_ROOT=str(self.root)), self.assertRaises(ValueError):
+            journal.stores()
 
     def test_handoff_suffix_contains_latest_decision_and_preserves_scope_boundary(self):
         journal.configure(self.studio, enabled=True)
@@ -400,76 +444,11 @@ class JournalTests(unittest.TestCase):
         self.assertEqual(latest[0]["text"], "Decision 11")
         self.assertEqual(latest[0]["omitted_earlier_events"], 24)
 
-    def test_protected_launcher_masks_all_siblings_when_checkout_identity_is_unavailable(self):
-        journal.configure(self.studio, enabled=True)
-        base = journal.location(self.studio).parent
-        with ExitStack() as stack:
-            stack.enter_context(patch.object(agent_session.workspace, "repo", return_value=self.studio))
-            stack.enter_context(patch.object(journal, "location", side_effect=ValueError("unknown checkout")))
-            stack.enter_context(patch("subprocess.run"))
-            stack.enter_context(patch("shutil.which", side_effect=lambda tool: "/bin/" + tool))
-            stack.enter_context(patch("os.chdir"))
-            exec_client = stack.enter_context(patch("os.execvpe"))
-            for platform in ("linux", "darwin"):
-                with patch.object(agent_session.sys, "platform", platform):
-                    agent_session.launch(self.root, "codex")
-                    args = exec_client.call_args.args[1]
-                    if platform == "linux":
-                        i = args.index("--tmpfs")
-                        self.assertEqual(args[i:i + 4], ["--tmpfs", str(base), "--remount-ro", str(base)])
-                    else:
-                        self.assertIn(f"(deny file-read* file-write* (subpath {json.dumps(str(base))}))", args[2])
-                    self.assertNotIn(str(base), args[-1])
-            exec_client.reset_mock()
-            with patch.object(journal, "protected_home", side_effect=ValueError("unsafe namespace")):
-                with self.assertRaises(ValueError):
-                    agent_session.launch(self.root, "claude")
-            exec_client.assert_not_called()
-
-    def test_immutable_state_mount_only_masks_existing_verified_namespaces(self):
-        (self.studio / agent_session.APPROVAL_HOME).mkdir()
-        state = Path(os.environ["XDG_STATE_HOME"])
-        state.mkdir(mode=0o700)
-        base = state / "oryx" / "journals"
-        with ExitStack() as stack:
-            stack.enter_context(patch.object(agent_session.workspace, "repo", return_value=self.studio))
-            stack.enter_context(patch("subprocess.run"))
-            stack.enter_context(patch("shutil.which", side_effect=lambda tool: "/bin/" + tool))
-            stack.enter_context(patch("os.chdir"))
-            stack.enter_context(patch.object(agent_session.sys, "platform", "linux"))
-            exec_client = stack.enter_context(patch("os.execvpe"))
-            for exists in (False, True):
-                if exists:
-                    base.parent.mkdir(mode=0o700)
-                    base.mkdir(mode=0o700)
-                    (base / ("a" * 64)).mkdir(mode=0o700)
-                immutable = OSError(errno.EROFS, "Read-only filesystem")
-                with patch("os.statvfs") as statvfs, patch.object(Path, "mkdir", side_effect=immutable) as mkdir:
-                    statvfs.return_value.f_flag = os.ST_RDONLY
-                    agent_session.launch(self.root, "codex")
-                    mkdir.assert_not_called()
-                    args = exec_client.call_args.args[1]
-                    self.assertEqual("--tmpfs" in args, exists)
-                    if exists:
-                        i = args.index("--tmpfs")
-                        self.assertEqual(args[i:i + 4], ["--tmpfs", str(base), "--remount-ro", str(base)])
-                    self.assertNotIn(str(base), args[-1])
-            base.chmod(0o755)
-            with patch("os.statvfs") as statvfs, self.assertRaises(ValueError):
-                statvfs.return_value.f_flag = os.ST_RDONLY
-                agent_session.launch(self.root, "codex")
-            base.chmod(0o700)
-            # An EROFS or permission error alone cannot establish absence on a read-only mount.
-            with patch.dict(os.environ, XDG_STATE_HOME=str(self.base / "missing")), patch("os.statvfs") as statvfs:
-                statvfs.return_value.f_flag = 0
-                with patch.object(Path, "mkdir", side_effect=OSError(errno.EROFS, "unverified")), self.assertRaises(OSError):
-                    agent_session.launch(self.root, "codex")
-
     def test_protected_client_policy_scope_and_optional_statusline(self):
         with ExitStack() as stack:
             stack.enter_context(patch.object(agent_session.workspace, "repo", return_value=self.studio))
             stack.enter_context(patch.object(agent_session.sys, "platform", "linux"))
-            # Stub launcher alignment only. Filesystem identity still uses the OS's actual creation time.
+            # Stub launcher alignment only.
             run = subprocess.run
             stack.enter_context(patch("subprocess.run", side_effect=lambda command, **kwargs:
                                       None if command[-1] == "align" else run(command, **kwargs)))
@@ -479,13 +458,12 @@ class JournalTests(unittest.TestCase):
             agent_session.launch(self.root,"codex")
             _, argv, env = launch.call_args.args
             self.assertEqual(env["PM_HUB_CLIENT"], "codex")
-            own = journal.location(self.studio)
-            self.assertIn(f'{json.dumps(str(own))}="write"', argv[-1])
-            self.assertNotIn(f'{json.dumps(str(own.parent))}="write"',argv[-1])
-            mask = argv.index("--tmpfs")
-            self.assertEqual(argv[mask:mask + 7], ["--tmpfs", str(own.parent), "--bind", str(own),
-                                                   str(own), "--remount-ro", str(own.parent)])
-            self.assertFalse((own/"journal.sqlite3").exists())
+            # The journal is in Studio, which every sandbox leaves writable. It needs no mount or grant.
+            self.assertIn(f'{json.dumps(str(self.studio))}="write"', argv[-1])
+            self.assertNotIn(".oryx/journal", argv[-1])
+            self.assertNotIn("--tmpfs", argv)
+            self.assertNotIn(str(self.base / "state"), " ".join(argv))
+            self.assertFalse((self.studio / ".oryx").exists())
             self.assertIn(f'{json.dumps(str(self.studio / ".oryx-approvals"))}="read"', argv[-1])
             agent_session.launch(self.root,"claude")
             # The launcher's OS sandbox replaces the project's Claude Code sandbox.
@@ -496,6 +474,11 @@ class JournalTests(unittest.TestCase):
             self.assertIn("claude-statusline",settings["statusLine"]["command"])
             with self.assertRaises(ValueError):
                 agent_session.launch(self.root,"codex",context_statusline=True)
+            with patch.object(agent_session.sys, "platform", "darwin"):
+                agent_session.launch(self.root, "claude")
+            profile = launch.call_args.args[1][2]
+            self.assertNotIn("journal", profile)
+            self.assertIn(f'(deny file-write* (subpath {json.dumps(str(self.studio / ".oryx-approvals"))}))', profile)
 
 
 if __name__ == "__main__":

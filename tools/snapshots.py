@@ -11,6 +11,7 @@ import tarfile
 import tempfile
 from uuid import uuid4
 
+import session_journal
 import storage
 
 
@@ -75,6 +76,12 @@ def local_git(root):
 
 
 def create(root, store, archive):
+    # The session journal lives in Studio. Pause its writers so the copy is consistent.
+    with session_journal.quiesced(storage.private_root(root)):
+        _create(root, store, archive)
+
+
+def _create(root, store, archive):
     before = entries(root, store)
     with tarfile.open(archive, "x:gz", compresslevel=1) as out:
         os.chmod(archive, 0o600)

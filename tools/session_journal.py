@@ -1,8 +1,9 @@
-"""Keep consent, normalized visible exchanges and interruption gaps in local owner-only storage."""
+"""Keep consent, normalized visible exchanges and interruption gaps in owner-only Studio storage."""
 
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime, timezone
+import errno
 import hashlib
 import json
 import os
@@ -70,42 +71,33 @@ def _secure(path, *, directory):
         raise ValueError("Use private journal storage owned and accessible only by the current user")
 
 
-def _journal_home(*, exclude=None, provision=False):
-    state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state")
-    base = state / "oryx" / "journals"
-    if (not state.is_absolute() or base.resolve() != base or (exclude is not None and base.is_relative_to(exclude))
-            or any((p / ".git").is_file() or (p / ".git" / "HEAD").is_file() for p in (base, *base.parents))):
-        raise ValueError("Place local continuity storage outside Git repositories and installation backups")
-    if provision:
-        state.mkdir(mode=0o700, parents=True, exist_ok=True)
-    for parent in (base.parent, base):
-        if provision:
-            parent.mkdir(mode=0o700, exist_ok=True)
-        if os.path.lexists(parent):
-            _secure(parent, directory=True)
-    return base
+HOME = Path(".oryx/journal")
+# Studio Git must ignore the journal. Studio sync never commits or pushes it.
+IGNORE = "/.oryx/"
+LEGACY_FILES = ("journal.sqlite3", "journal.sqlite3-journal", "journal.sqlite3-wal", "journal.sqlite3-shm")
 
 
-def read_only_mount(path):
-    return bool(os.statvfs(path).f_flag & os.ST_RDONLY)
+def _ignored(private):
+    result = subprocess.run(["git", "-C", str(private), "check-ignore", "-q", "--", (HOME / LEGACY_FILES[0]).as_posix()],
+                            capture_output=True)
+    return result.returncode == 0  # A tracked journal is not ignored.
 
 
-def protected_home(private):
-    """Return a mask target, or prove the namespace is absent on a read-only mount."""
-    base = _journal_home(exclude=private.parent)
-    for directory in (base, *base.parents):
-        try:
-            info = directory.lstat()
-        except FileNotFoundError:
-            continue
-        if not stat.S_ISDIR(info.st_mode):
-            raise ValueError("Cannot verify the local journal directory")
-        if directory == base:
-            return base
-        if read_only_mount(directory):
-            return None
-        return _journal_home(exclude=private.parent, provision=True)
-    raise ValueError("Cannot verify the local journal filesystem")
+def _require_ignored(private):
+    if _ignored(private):
+        return
+    # Older Studios lack the seeded rule. A local exclude keeps their tracked .gitignore unchanged.
+    exclude = private / ".git" / "info" / "exclude"
+    if exclude.parent.parent.is_symlink() or not exclude.parent.parent.is_dir():
+        raise ValueError("Use an installed Studio for local continuity")
+    exclude.parent.mkdir(exist_ok=True)
+    if exclude.resolve() != exclude or (exclude.exists() and not exclude.is_file()):
+        raise ValueError("Use a regular Git exclude file in Studio")
+    text = exclude.read_text(encoding="utf-8") if exclude.exists() else ""
+    with exclude.open("a", encoding="utf-8") as stream:
+        stream.write(("\n" if text and not text.endswith("\n") else "") + IGNORE + "\n")
+    if not _ignored(private):
+        raise ValueError(f"Keep the session journal out of Studio Git. Ignore {IGNORE} and untrack it")
 
 
 def _birth_time(path, info):
@@ -128,30 +120,121 @@ def _birth_time(path, info):
     return stamp
 
 
-def _location(private, *, provision=False, require_recording=False):
-    private = Path(private)
-    if private.resolve() != private or not private.is_dir():
-        raise ValueError("Use an installed Studio for local continuity")
-    # A new checkout at a familiar pathname does not inherit its predecessor's consent.
+def _legacy_home():
+    """Releases before 0.17 kept journals in the user's state directory. Oryx only moves or erases them."""
+    try:
+        state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state")
+    except RuntimeError:
+        return None
+    return state / "oryx" / "journals" if state.is_absolute() else None
+
+
+def _legacy_folder(private):
+    """Find this Studio's store from an older release. Use the key those releases computed."""
+    base = _legacy_home()
+    if base is None or not base.is_dir():
+        return None
     identity = private.stat()
-    birth = _birth_time(private, identity)
-    if require_recording and birth is None:
-        raise ValueError("Recording needs a filesystem that reports the Studio directory creation time")
-    # A privacy-only store can remember explicit pauses on other filesystems. It cannot grant recording consent.
+    try:
+        birth = _birth_time(private, identity)
+    except ValueError:
+        return None
     instance = f":{identity.st_dev}:{identity.st_ino}:{birth or 'privacy-only'}"
-    key = hashlib.sha256(os.fsencode(private) + instance.encode()).hexdigest()
-    folder = _journal_home(exclude=private.parent, provision=provision) / key
-    if provision:
-        folder.mkdir(mode=0o700, exist_ok=True)
-    if os.path.lexists(folder):
+    folder = base / hashlib.sha256(os.fsencode(private) + instance.encode()).hexdigest()
+    try:
         _secure(folder, directory=True)
-        if (folder / ".git").is_file() or (folder / ".git/HEAD").is_file():
-            raise ValueError("Place local continuity storage outside Git repositories")
-    return folder, birth is not None
+    except (OSError, ValueError):
+        return None  # Leave a missing or unsafe store in place. journal stores lists it for the owner.
+    return folder
+
+
+def _migrate(legacy, folder):
+    """Move an older store into Studio once. Never replace a journal that is already there."""
+    with _folder_lock(legacy, exclusive=True), _folder_lock(folder, exclusive=True):
+        names = [name for name in LEGACY_FILES if os.path.lexists(legacy / name)]
+        if not names or any(os.path.lexists(folder / name) for name in LEGACY_FILES):
+            return
+        moved = []
+        try:
+            for name in names:
+                source, target = legacy / name, folder / name
+                _secure(source, directory=False)
+                try:
+                    os.link(source, target)
+                except OSError as exc:
+                    if exc.errno != errno.EXDEV:
+                        raise
+                    _copy(source, target)
+                moved.append(target)
+            for name in names:
+                (legacy / name).unlink()
+        except BaseException:
+            for target in moved:
+                if os.path.lexists(legacy / target.name):
+                    target.unlink()  # The original still holds these bytes.
+            raise
+    try:
+        legacy.rmdir()
+    except OSError:
+        pass  # Other files stay for the owner to inspect.
+
+
+def _copy(source, target):
+    with source.open("rb") as stream:
+        data = stream.read()
+    fd = os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "wb") as stream:
+        stream.write(data)
+        stream.flush()
+        os.fsync(stream.fileno())
+    if hashlib.sha256(target.read_bytes()).digest() != hashlib.sha256(data).digest():
+        raise ValueError("The moved journal failed verification")
+
+
+def _location(private, *, provision=False):
+    private = Path(private)
+    if private.resolve() != private or not private.is_dir() or not (private / ".git").is_dir():
+        raise ValueError("Use an installed Studio for local continuity")
+    # The journal belongs to this Studio. A new Studio starts without its consent or pauses.
+    folder = private / HOME
+    legacy = None
+    if not os.path.lexists(folder):
+        legacy = _legacy_folder(private)
+        if legacy is None and not provision:
+            return folder
+    _require_ignored(private)
+    claimed = False
+    for directory in (folder.parent, folder):
+        try:
+            directory.mkdir(mode=0o700)
+            claimed = directory == folder
+        except FileExistsError:
+            pass
+        _secure(directory, directory=True)
+    if claimed and legacy is not None:
+        try:
+            _migrate(legacy, folder)
+        except (OSError, ValueError) as exc:
+            if not any(folder.iterdir()):
+                folder.rmdir()  # Retry the move on the next access.
+            raise ValueError("Move this Studio's earlier journal from your own terminal. "
+                             "Run pm.py journal status") from exc
+    return folder
 
 
 def location(private, *, provision=False):
-    return _location(private, provision=provision)[0]
+    return _location(private, provision=provision)
+
+
+@contextmanager
+def quiesced(private):
+    """Hold live journal writers while a backup copies a consistent store."""
+    folder = Path(private) / HOME
+    if not folder.is_dir() or folder.is_symlink():
+        yield
+        return
+    with _folder_lock(folder, exclusive=True):
+        yield
 
 
 @contextmanager
@@ -167,8 +250,8 @@ def _folder_lock(folder, *, exclusive=False):
 
 
 @contextmanager
-def _store(private, *, create=False, require_recording=False):
-    folder, _ = _location(private, provision=create, require_recording=require_recording)
+def _store(private, *, create=False):
+    folder = _location(private, provision=create)
     if not folder.is_dir():
         yield None
         return
@@ -255,7 +338,7 @@ def configure(private, *, enabled=None, days=None):
         raise ValueError("Set retention between 1 and 36500 days")
     if enabled is not None and type(enabled) is not bool:
         raise ValueError("Choose whether to enable the journal")
-    with _store(private, create=enabled is True or days is not None, require_recording=enabled is True) as db:
+    with _store(private, create=enabled is True or days is not None) as db:
         if db:
             if enabled is False and _policy(db)["enabled"]:
                 db.execute("UPDATE policy SET generation=generation+1")
@@ -276,14 +359,7 @@ def _status(db):
 
 def status(private):
     with _store(private) as db:
-        result = _status(db)
-        folder, available = _location(private)
-        if db:
-            result["store_id"] = folder.name
-        if not available:
-            result.update(enabled=False, available=False,
-                          reason="The Studio filesystem does not report directory creation time")
-        return result
+        return _status(db)
 
 
 def _text(value):
@@ -394,7 +470,7 @@ def capture(private, client, payload, *, scope=None):
         if event not in ("SessionStart", "UserPromptSubmit", "Stop") or not visible_turn(payload):
             return
         _session(client, session)
-        with _store(private, require_recording=True) as db:
+        with _store(private) as db:
             if not db or not _policy(db)["enabled"] or _paused(db, client, session):
                 return
             now = time.time()
@@ -580,16 +656,23 @@ def delete(private, *, client=None, session_id=None):
 
 
 def owner_operation(args):
-    return args.operation in ("stores", "delete-store") or (args.operation == "prune" and getattr(args, "store", None) is not None)
+    return args.operation in ("stores", "delete-store")
 
 
 def _owner_home():
     if os.environ.get("PM_HUB_PROTECTED_ROOT"):
-        raise ValueError("Manage local journal stores from the PM's own terminal")
-    return _journal_home()
+        raise ValueError("Manage journal stores from older releases in the PM's own terminal")
+    base = _legacy_home()
+    if base is None:
+        raise ValueError("Cannot find the local state directory")
+    for directory in (base.parent, base):
+        if os.path.lexists(directory):
+            _secure(directory, directory=True)
+    return base
 
 
 def stores():
+    """List stores that older releases left in the user's state directory. Read file metadata only."""
     base = _owner_home()
     result = []
     if base.is_dir():
@@ -605,7 +688,7 @@ def stores():
     return {"stores": result}
 
 
-def maintain_store(store_id, *, erase=False):
+def delete_store(store_id):
     if not isinstance(store_id, str) or not STORE_ID.fullmatch(store_id):
         raise ValueError("Choose the full store ID from journal stores")
     folder = _owner_home() / store_id
@@ -613,21 +696,15 @@ def maintain_store(store_id, *, erase=False):
         raise ValueError("The selected local journal store is unavailable")
     _secure(folder, directory=True)
     with _folder_lock(folder, exclusive=True):
-        file = folder / "journal.sqlite3"
-        if not os.path.lexists(file):
+        # The lock also covers an older release's live hooks. Erasure does not open the database.
+        existing = [folder / name for name in LEGACY_FILES if os.path.lexists(folder / name)]
+        if not existing:
             return {"store_id": store_id, "status": "absent"}
-        if erase:
-            # The lock also covers live hooks. Erasure does not depend on a readable SQLite schema.
-            files = [file.with_name(file.name + suffix) for suffix in ("-journal", "-wal", "-shm", "")]
-            existing = [path for path in files if os.path.lexists(path)]
-            for path in existing:
-                _secure(path, directory=False)
-            for path in existing:
-                path.unlink()
-        else:
-            with _database(folder):
-                pass  # Opening this one store applies its own retention period.
-    return {"store_id": store_id, "status": "deleted" if erase else "pruned"}
+        for path in existing:
+            _secure(path, directory=False)
+        for path in existing:
+            path.unlink()
+    return {"store_id": store_id, "status": "deleted"}
 
 
 def register(commands):
@@ -635,8 +712,8 @@ def register(commands):
     ops = journal.add_subparsers(dest="operation", required=True)
     for name in ("status", "enable", "disable", "stores", "delete-all"):
         ops.add_parser(name)
-    ops.add_parser("prune").add_argument("--store", metavar="ID", help="Expire old turns in this local store")
-    ops.add_parser("delete-store").add_argument("store", metavar="ID", help="Erase this store and its consent")
+    ops.add_parser("prune")
+    ops.add_parser("delete-store").add_argument("store", metavar="ID", help="Erase a store from an older release")
     ops.add_parser("retention").add_argument("days", type=int)
     for name in ("show", "reference", "attach", "pause", "resume", "delete"):
         action = ops.add_parser(name)
@@ -654,7 +731,7 @@ def register(commands):
 def run(private, args):
     op = args.operation
     if owner_operation(args):
-        return stores() if op == "stores" else maintain_store(args.store, erase=op == "delete-store")
+        return stores() if op == "stores" else delete_store(args.store)
     if op in ("status", "prune"):
         return status(private)
     if op in ("enable", "disable"):

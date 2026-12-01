@@ -12,7 +12,6 @@ import sys
 
 import first_run
 from initiative_store import APPROVAL_HOME
-import session_journal
 from storage import STUDIO
 import workspace
 
@@ -25,6 +24,10 @@ CLIENT_INSTRUCTIONS = ("CLAUDE.local.md", "AGENTS.override.md")
 CODEX_SYSTEM_CONFIG = Path("/etc/codex/config.toml")
 # Hooks run Git in Studio outside the client sandbox. Git config and hooks can run commands.
 STUDIO_READ_ONLY = (APPROVAL_HOME, ".git/config", ".git/config.worktree", ".git/hooks", ".git/commondir")
+
+
+def read_only_mount(path):
+    return bool(os.statvfs(path).f_flag & os.ST_RDONLY)
 
 
 def codex_filesystem(studio):
@@ -151,19 +154,11 @@ def launch(root, client, *, context_statusline=False, setup=False):
     if not approvals.exists():
         if os.environ.get("PM_HUB_SHARED_GROUP"):
             raise ValueError("Provision the shared PM approval directory before starting the agent")
-        if session_journal.read_only_mount(private):
+        if read_only_mount(private):
             raise ValueError("Provision the PM approval directory before launching an agent from read-only Studio")
         approvals.mkdir(mode=0o700, exist_ok=True)
     if approvals.resolve() != approvals or not approvals.is_dir():
         raise ValueError("The PM approval directory must exist before starting the protected agent")
-    journals = session_journal.protected_home(private)
-    journal = None
-    if journals is not None and not session_journal.read_only_mount(journals):
-        try:
-            # Reserve this checkout's directory. Recording still needs explicit consent.
-            journal = session_journal.location(private, provision=True)
-        except (OSError, ValueError):
-            pass  # A verified namespace with an unverified checkout gets a complete mask.
     if sys.platform == "darwin":
         # A path filter is inherited by the shell and by scripts it starts.
         core_path = json.dumps(str(root), ensure_ascii=False)
@@ -173,35 +168,17 @@ def launch(root, client, *, context_statusline=False, setup=False):
                    f'(deny file-write-unlink (literal {work_path}))')
         approval_path = json.dumps(str(approvals), ensure_ascii=False)
         profile += f"(deny file-write* (subpath {approval_path}))"
-        if journals is not None:
-            journals_path = json.dumps(str(journals), ensure_ascii=False)
-        if journal:
-            journal_path = json.dumps(str(journal), ensure_ascii=False)
-            profile += (f"(deny file-read* file-write* (require-all (subpath {journals_path}) "
-                        f"(require-not (literal {journals_path})) (require-not (subpath {journal_path}))))"
-                        f"(deny file-write* (literal {journals_path}))"
-                        f"(deny file-write-unlink (literal {journal_path}))")
-        elif journals is not None:
-            profile += f"(deny file-read* file-write* (subpath {journals_path}))"
         command = ["sandbox-exec", "-p", profile, binary]
     else:
         command = ["bwrap", "--die-with-parent", "--unshare-pid", "--bind", "/", "/",
                    "--dev", "/dev", "--proc", "/proc", "--ro-bind", str(root), str(root),
                    "--bind", str(private), str(private)]
         command.extend(["--ro-bind", str(approvals), str(approvals)])
-        # Expose a verified checkout directory only. A failed identity check leaves the empty mask in place.
-        if journals is not None:
-            command.extend(["--perms", "0700", "--tmpfs", str(journals)])
-            if journal:
-                command.extend(["--bind", str(journal), str(journal)])
-            command.extend(["--remount-ro", str(journals)])
         command.extend(["--chdir", str(root), "--", binary])
     if client == "codex":
         # A generic workspace-write profile tries to create protected mount
         # points inside the outer checkout. Scope Codex's own writer to studio/.
         filesystem = codex_filesystem(private)
-        if journal:
-            filesystem[str(journal)] = "write"
         policy = "permissions.pm_hub.filesystem={" + ", ".join(
             f"{json.dumps(path, ensure_ascii=False)}={json.dumps(access)}" for path, access in filesystem.items()) + "}"
         command.extend(["-c", 'default_permissions="pm_hub"', "-c", policy])
