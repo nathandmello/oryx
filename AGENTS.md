@@ -4,7 +4,7 @@ oryx helps PMs practise product craft. PMs own their product decisions and final
 
 ## Start and scope
 
-Read [README.md](README.md). Save standing PM corrections as scoped [workspace overrides](playbook/overrides.md). Run `python3 tools/pm.py align` per [updates](playbook/updates.md).
+Read [README.md](README.md). Save standing PM corrections as scoped [workspace overrides](playbook/overrides.md). Customize through `studio/customizations/`. Do not edit oryx core. Run `python3 tools/pm.py align` per [updates](playbook/updates.md).
 
 Guide [onboarding](playbook/company-context.md) through company, PM and parent product context. Offer area owners an optional fourth step.
 
