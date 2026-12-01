@@ -33,6 +33,10 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: python3 tools/pm.py check --system-only --command-base "$BASE_SHA"
+      - name: Run the smoke tests
+        env:
+          PYTHONPATH: tests
+        run: python3 -m unittest -v test_smoke
       - run: python3 -m unittest discover -s tests -v
       - name: Exercise the browser app in Chromium
         working-directory: tests/browser

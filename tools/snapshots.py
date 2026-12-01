@@ -22,18 +22,29 @@ def checksum(stream):
 
 
 def entries(root, exclude):
-    """Do not follow directory links. Refuse nodes a portable archive cannot restore."""
+    """Do not follow directory links. Refuse nodes a portable archive cannot restore.
+
+    Skip Git's transient lock files. Git can delete them at any time.
+    That changes the times and size of their directory, so ignore those values in .git.
+    Keep the oryx writer lock. The backup reads it through the held handle.
+    """
     inventory = {}
     def visit(path):
         if path == exclude:
             return
+        relative = path.relative_to(root)
+        in_git = ".git" in relative.parts
+        if in_git and path.name.endswith(".lock") and path.name != "pm-hub-writer.lock":
+            return
         info = path.lstat()
         if not any(test(info.st_mode) for test in (stat.S_ISREG, stat.S_ISDIR, stat.S_ISLNK)):
-            raise ValueError(f"Cannot back up special file: {path.relative_to(root)}")
+            raise ValueError(f"Cannot back up special file: {relative}")
         if getattr(info, "st_file_attributes", 0) & 1024 and not stat.S_ISLNK(info.st_mode):
-            raise ValueError(f"Cannot safely traverse reparse point: {path.relative_to(root)}")
-        inventory[path.relative_to(root).as_posix()] = (
-            info.st_mode, info.st_size, info.st_dev, info.st_ino, info.st_mtime_ns, info.st_ctime_ns)
+            raise ValueError(f"Cannot safely traverse reparse point: {relative}")
+        volatile = in_git and stat.S_ISDIR(info.st_mode)
+        inventory[relative.as_posix()] = (
+            info.st_mode, None if volatile else info.st_size, info.st_dev, info.st_ino,
+            None if volatile else info.st_mtime_ns, None if volatile else info.st_ctime_ns)
         if stat.S_ISDIR(info.st_mode):
             for child in sorted(path.iterdir()):
                 visit(child)

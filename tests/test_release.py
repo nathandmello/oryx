@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import tarfile
 import unittest
 from unittest.mock import mock_open, patch
 
@@ -100,6 +101,26 @@ class BackupTests(unittest.TestCase):
         saved, = store.glob("*/hub.tar.gz")
         with patch.object(snapshots, "create", side_effect=AssertionError):
             self.assertEqual(pm.alignment(self.root, True)["installation_backup"], str(saved))
+
+    def test_git_lock_removed_during_backup_is_skipped(self):
+        lock = self.root / ".git/objects/info/commit-graphs/commit-graph-chain.lock"
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        lock.write_text("")
+        real = snapshots.entries
+        def inventory(root, exclude):
+            # Git removes its lock after the inventory and before the archive.
+            found = real(root, exclude)
+            lock.unlink(missing_ok=True)
+            return found
+        version = pm.workspace.release(self.root)["system_version"]
+        with patch.object(snapshots, "entries", side_effect=inventory) as inventoried:
+            archive = snapshots.ensure(self.root, version)
+        self.assertEqual(inventoried.call_count, 2)
+        with tarfile.open(archive) as saved:
+            names = saved.getnames()
+        self.assertIn(".git/objects/info/commit-graphs", names)
+        self.assertNotIn(".git/objects/info/commit-graphs/commit-graph-chain.lock", names)
+        self.assertEqual(snapshots.ensure(self.root, version), archive)
 
     def test_external_object_pool_stops_before_private_changes(self):
         settings, original = self.old()
