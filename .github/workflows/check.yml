@@ -50,8 +50,7 @@ jobs:
   check:
     needs: tests
     if: ${{ always() && !cancelled() && !github.event.pull_request.draft }}
-    # The repository variable MACOS_RUNNER can name another macOS runner label.
-    runs-on: ${{ needs.tests.outputs.native == 'true' && (vars.MACOS_RUNNER || 'macos-latest') || 'ubuntu-latest' }}
+    runs-on: ${{ needs.tests.outputs.native == 'true' && 'macos-15-intel' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
       - name: Require successful Linux tests
