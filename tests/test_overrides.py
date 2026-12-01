@@ -353,8 +353,8 @@ class OverrideTests(unittest.TestCase):
                                                                     "stop_hook_active": False, "session_id": "first"})
                     self.assertEqual((stop.returncode, json.loads(stop.stdout)), (0, {}), stop.stderr)
             self.assertEqual(self.shell("claude"), {})
-            self.assertIn("Use python3 tools/pm.py init-workspace", self.shell(
-                "claude", tool_input={"command": "python3 tools/pm.py init-workspace --unknown"})["permissionDecisionReason"])
+            self.assertIn("Run python3 tools/pm.py init-workspace", self.shell(
+                "claude", tool_input={"command": "python3 tools/pm.py init-workspace --owner PM; echo \"exit=$?\""})["permissionDecisionReason"])
             command = 'python3 tools/pm.py init-workspace --owner "Fixture PM" --delivery-system Linear'
             reply = self.shell("claude", tool_input={"command": command})
             self.assertIn(pm.SETUP_DONE, reply["permissionDecisionReason"])

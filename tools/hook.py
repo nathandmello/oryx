@@ -445,7 +445,7 @@ def workspace_setup(root, cwd, inputs):
         with redirect_stderr(io.StringIO()):
             args = pm.build_parser().parse_args(argv[2:])
     except SystemExit:
-        return deny(f"Use {SETUP_COMMAND}.")
+        return deny(f"Run {SETUP_COMMAND} alone, without other shell commands.")
     try:
         pm.workspace.initialise(root, args.owner, args.delivery_system)
     except (OSError, ValueError) as exc:
