@@ -688,7 +688,25 @@ def record_native_event(private, client, payload, *, journal=False, metrics=Fals
             pass  # Missing or invalid telemetry cannot authorize guidance.
 
 
+# Git settings that run a program during routine reads or commits.
+INERT_GIT = (("core.fsmonitor", "false"), ("core.hooksPath", os.devnull))
+
+
+def inert_git():
+    """Hooks run Git outside the client sandbox, on Studio metadata the agent can write.
+
+    Command-line settings take precedence over every Git config file, including one reached
+    through a commondir redirect. Every Git process this hook starts inherits them.
+    """
+    count = int(os.environ.get("GIT_CONFIG_COUNT", "0") or 0)
+    for key, value in INERT_GIT:
+        os.environ[f"GIT_CONFIG_KEY_{count}"], os.environ[f"GIT_CONFIG_VALUE_{count}"] = key, value
+        count += 1
+    os.environ["GIT_CONFIG_COUNT"] = str(count)
+
+
 def main():
+    inert_git()
     try:
         payload = json.load(sys.stdin)
         if not isinstance(payload, dict):

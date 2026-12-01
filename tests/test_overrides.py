@@ -317,6 +317,31 @@ class OverrideTests(unittest.TestCase):
             self.assertEqual(reply.returncode, 0, reply.stderr)
             self.assertEqual(json.loads(reply.stdout)["hookSpecificOutput"]["decision"]["behavior"], "deny")
 
+    def test_hooks_ignore_executable_git_settings_in_studio_metadata(self):
+        # Hooks run Git outside the client sandbox. Studio metadata may come from the agent,
+        # directly or through a commondir redirect to another metadata directory.
+        marker = Path(self.temp.name) / "escaped"
+        script = Path(self.temp.name) / "monitor.sh"
+        script.write_text(f"#!/bin/sh\ntouch {marker}\n")
+        script.chmod(0o755)
+        # Git reads the monitor setting when it refreshes an existing index.
+        identity = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false"]
+        subprocess.run(["git", "-C", str(self.work), "add", "-A"], check=True)
+        subprocess.run(["git", "-C", str(self.work), *identity, "commit", "-q", "-m", "fixture"], check=True)
+        other = Path(self.temp.name) / "other.git"
+        shutil.copytree(self.work / ".git", other)
+        subprocess.run(["git", "--git-dir", str(other), "config", "core.fsmonitor", str(script)], check=True)
+        (self.work / ".git/commondir").write_text(str(other) + "\n")
+        with direct_client():
+            for client in ("claude", "codex"):
+                reply = self.registered_hook(client, self.root, {"hook_event_name": "Stop", "cwd": str(self.root),
+                                                                 "stop_hook_active": False, "session_id": client})
+                self.assertEqual(reply.returncode, 0, reply.stderr)
+                self.assertFalse(marker.exists(), client)
+        # The guard against a redirect is the hook's own Git settings, not the redirect target.
+        self.assertTrue(subprocess.run(["git", "-C", str(self.work), "status", "--porcelain"],
+                                       capture_output=True).returncode == 0 and marker.exists())
+
     def test_client_configuration_shape_protects_each_core_entry(self):
         names = (".claude/settings.json", ".codex/hooks.json", ".codex/config.toml")
         texts = {name: (self.root / name).read_text() for name in names}

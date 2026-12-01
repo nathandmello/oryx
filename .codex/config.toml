@@ -12,3 +12,4 @@ approval_policy = { granular = { sandbox_approval = false, rules = false, mcp_el
 "studio/.git/config" = "read"
 "studio/.git/config.worktree" = "read"
 "studio/.git/hooks" = "read"
+"studio/.git/commondir" = "read"

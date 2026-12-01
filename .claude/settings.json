@@ -128,6 +128,7 @@
         "./studio/.git/config",
         "./studio/.git/config.worktree",
         "./studio/.git/hooks",
+        "./studio/.git/commondir",
         "./CLAUDE.local.md",
         "./AGENTS.override.md"
       ]
