@@ -1176,8 +1176,9 @@ def main() -> int:
             return 0
         if args.command == "init-workspace":
             workspace.initialise(ROOT, args.owner, args.delivery_system)
-            print("Initialised studio/ as a separate Git repository. No remote, commit, or push was created.")
-            print("Start a protected session with pm.py agent codex or pm.py agent claude. Your first request starts onboarding.")
+            print(SETUP_DONE)
+            print("Open Claude Code or Codex in this folder, or run pm.py agent claude or pm.py agent codex. "
+                  "Your first request starts onboarding.")
             return 0
         if args.command == "git":
             if args.operation == "push":

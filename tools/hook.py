@@ -1,8 +1,10 @@
 """Guide and check oryx work through Codex and Claude hooks."""
 
+from contextlib import redirect_stderr
+import io
 import json
-import errno
 import os
+import shlex
 
 import overrides
 from os.path import abspath
@@ -94,6 +96,15 @@ CONVERSATION_GUIDANCE = (
     "When the PM asks for an area walkthrough, check onboarding status and confirm their choice with onboarding select-area. "
     "Honor quiet mode, other active work, and deferral cues. " + PROFILE_GUIDANCE
 )
+
+SETUP_COMMAND = 'python3 tools/pm.py init-workspace --owner "NAME" --delivery-system "SYSTEM"'
+SETUP_GUIDANCE = (
+    "This oryx checkout has no Studio workspace yet. Set it up before other PM work. "
+    "Ask the PM for their name and the delivery system that owns PRDs and specifications. "
+    f"Then run {SETUP_COMMAND} with their answers and start onboarding in this conversation. "
+    "To restore a Studio from GitHub, the PM runs python3 tools/pm.py agent claude or agent codex in a terminal."
+)
+SHELL_TOOLS = {"Bash", "PowerShell", "exec_command", "shell", "shell_command"}
 
 NUMBERS_GUIDANCE = (
     "Read playbook/numbers.md before relying on material numbers. Check the definition, period, population, "
@@ -415,29 +426,49 @@ def finish_turn(private, client, payload, state):
         pass
 
 
-def edit_guard(root, cwd, payload):
+def deny(reason):
+    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                   "permissionDecisionReason": reason}}
+
+
+def workspace_setup(root, cwd, inputs):
+    """Create Studio outside the client sandbox, which keeps a read-only placeholder at studio/."""
+    command = inputs.get("command", inputs.get("cmd")) if isinstance(inputs, dict) else None
+    try:
+        argv = shlex.split(command) if isinstance(command, str) else []
+    except ValueError:
+        return None
+    if (len(argv) < 3 or Path(argv[0]).name not in {"python", "python3"} or argv[2] != "init-workspace"
+            or Path(abspath(cwd / argv[1])) != root / "tools/pm.py"):
+        return None
+    try:
+        with redirect_stderr(io.StringIO()):
+            args = pm.build_parser().parse_args(argv[2:])
+    except SystemExit:
+        return deny(f"Use {SETUP_COMMAND}.")
+    try:
+        pm.workspace.initialise(root, args.owner, args.delivery_system)
+    except (OSError, ValueError) as exc:
+        return deny(f"Studio setup failed: {exc}")
+    return deny("oryx ran this command outside the sandbox. " + pm.SETUP_DONE
+                + " Start onboarding in this conversation.")
+
+
+def edit_guard(root, cwd, payload, client=None):
     tool = payload.get("tool_name")
     inputs = payload.get("tool_input", {})
     private = pm.workspace.optional_repo(root)
     installed = private is not None
     if not installed:
         private = root / pm.storage.STUDIO
-    def deny(reason):
-        return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                                       "permissionDecisionReason": reason}}
-    if installed and tool in {"Bash", "PowerShell", "exec_command", "shell", "shell_command"}:
-        # Probe the actual boundary. Opening for writing without truncation
-        # leaves the file intact. The launcher never grants an unguarded retry.
-        if os.environ.get("PM_HUB_PROTECTED_ROOT") == str(root):
-            try:
-                fd = os.open(root / "AGENTS.md", os.O_WRONLY)
-            except OSError as exc:
-                if exc.errno in {errno.EROFS, errno.EACCES, errno.EPERM}:
-                    return {}
-            else:
-                os.close(fd)
-        return deny("Open this PM session with python3 tools/pm.py agent codex or agent claude. "
-                    "The protected shell can run scripts and write workspace overrides.")
+        if tool in SHELL_TOOLS:
+            return workspace_setup(root, cwd, inputs) or {}
+    if tool in SHELL_TOOLS:
+        reason = pm.agent_session.shell_unprotected(root, client, payload, pm.CLAUDE_SANDBOX)
+        if reason is None:
+            return {}
+        return deny(reason + " Shell commands need a sandbox that keeps core read-only. Open Claude Code or Codex "
+                    "in this folder and trust its project settings, or run python3 tools/pm.py agent claude or agent codex.")
     edits = []
     if tool == "apply_patch":
         command = inputs if isinstance(inputs, str) else next(
@@ -678,7 +709,12 @@ def main():
             record_native_event(private, client, payload, metrics=True)
             result = {}
         elif event == "PreToolUse":
-            result = edit_guard(root, cwd, payload)
+            result = edit_guard(root, cwd, payload, client)
+        elif event == "PermissionRequest":
+            # An approved escalation would run outside the sandbox that keeps core read-only.
+            result = {} if pm.agent_session.launcher_protected(root) else {"hookSpecificOutput": {
+                "hookEventName": event, "decision": {"behavior": "deny",
+                                                     "message": "oryx keeps commands inside the sandbox."}}}
         elif event == "UserPromptSubmit" and not session_journal.visible_turn(payload):
             # Only a visible PM submission can supply controls, evidence or session state.
             result = {"hookSpecificOutput": {"hookEventName": event,
@@ -702,7 +738,8 @@ def main():
             state = task_context.previous_scope(private, payload.get("session_id")) if private and event == "Stop" else {}
             if private is not None and event in {"SessionStart", "Stop"}:
                 report = pm.alignment(root, prepare=event == "SessionStart")
-            checks = pm.check(root, validate_profiles=False)
+            # A core-only checkout is valid until the PM sets up Studio.
+            checks = pm.check(root, include_workspace=private is not None, validate_profiles=False)
             if event == "Stop":
                 prefix = f"{private.name if private else pm.storage.STUDIO}/{preferences.CHECK_PREFIX}"
                 checks = [error for error in checks if not error.startswith(prefix)]
@@ -714,7 +751,9 @@ def main():
                     record_native_event(private, client, payload, journal=True)
                     finish_turn(private, client, payload, state)
             if event == "SessionStart":
-                if private is not None:
+                if private is None:
+                    result["hookSpecificOutput"]["additionalContext"] = SETUP_GUIDANCE
+                else:
                     setup = onboarding.status(private)
                     if not setup["ready"]:
                         result["hookSpecificOutput"]["additionalContext"] = onboarding_guidance(setup)

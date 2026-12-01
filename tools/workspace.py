@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 import records
 import upgrades
-from storage import PRIVATE_PATHSPECS, STUDIO, private_root, rename_exclusive
+from storage import PRIVATE_PATHSPECS, SHARED_GROUP, STUDIO, private_root, rename_exclusive
 
 
 def git(path, *args):
@@ -184,6 +184,10 @@ def initialise(root, owner="", delivery_system="Delivery workspace"):
         with target.open("x", encoding="utf-8") as output:
             output.write(text)
     (path / "customizations").mkdir(exist_ok=True)
+    if not os.environ.get(SHARED_GROUP):
+        # Client sandboxes protect this path. It must exist before the first sandboxed command.
+        from initiative_store import APPROVAL_HOME
+        (path / APPROVAL_HOME).mkdir(mode=0o700)
     upgrades.fresh(path)
     import layout_upgrade
     layout_upgrade.mark_fresh(path)
