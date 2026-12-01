@@ -26,7 +26,7 @@ Fourth Quarter and Recent Business Highlights
 - Acquired Growlytic, reinforcing Corvane’s focus on helping marketers move faster, make smarter decisions, and drive business outcomes from a single platform.
 - Annual Recurring Revenue was $501 million, an increase of 17% year-over-year and an increase of $25 million compared to the third quarter of 2026.
 - Free Cash Flow was $15.3 million, a $13.3 million increase year-over-year.
-- The number of customers with $140,000 or greater in ARR increased to 956, or 18% year-over-year growth.
+- The number of customers with $137,000 or greater in ARR increased to 956, or 18% year-over-year growth.
 - The number of customers with $1.4 million or greater in ARR increased to 77, or 33% year-over-year growth.
 
 Financial Outlook
@@ -45,6 +45,6 @@ The Company calculates dollar-based net retention rate as of a period end by sta
 
 Historicals - Key Business Metrics (in millions, except percentages)
 September 30, 2025 | December 31, 2025 | March 31, 2026 | June 30, 2026 | September 30, 2026 | December 31, 2026
-Annual Recurring Revenue (ARR) | $408 | $427 | $440 | $459 | $475 | $501
+Annual Recurring Revenue (ARR) | $408 | $427 | $438 | $459 | $475 | $501
 Dollar-based Net Retention Rate (NRR) | 98% | 100% | 101% | 104% | 104% | 105%
 Dollar-based Net Retention Rate (NRR TTM) | 97% | 97% | 98% | 99% | 102% | 104%

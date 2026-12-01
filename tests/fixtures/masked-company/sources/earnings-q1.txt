@@ -8,7 +8,7 @@ AUSTIN – May 6, 2027 – Corvane, Inc. (Nasdaq: CRVN), the leading AI analytic
 
 First Quarter 2027 Financial Highlights
 First Quarter 2027 | First Quarter 2026 | Y/Y Change
-Annual Recurring Revenue | $512 | $440 | 17%
+Annual Recurring Revenue | $512 | $438 | 17%
 Revenue | $128.1 | $109.6 | 17%
 Free Cash Flow | $(18.1) | $(12.6) | $(5.5)
 
@@ -20,7 +20,7 @@ First Quarter and Recent Business Highlights
 - Announced a strategic partnership with Trialbase to take on its brand and customers. Corvane will also maintain and develop the current Trialbase platform across the cloud and data warehouse, including support for existing customers.
 - Annual Recurring Revenue was $512 million, an increase of 17% year-over-year and an increase of $74 million compared to the first quarter of 2026.
 - Free Cash Flow was $(18.1) million, a $5.5 million decrease year-over-year.
-- The number of customers with $140,000 or greater in ARR increased to 996, or 18% year-over-year growth.
+- The number of customers with $137,000 or greater in ARR increased to 996, or 18% year-over-year growth.
 - The number of customers with $1.4 million or greater in ARR increased to 75, or 25% year-over-year growth.
 
 Financial Outlook
@@ -39,6 +39,6 @@ The Company calculates dollar-based net retention rate as of a period end by sta
 
 Historicals - Key Business Metrics (in millions, except percentages)
 December 31, 2025 | March 31, 2026 | June 30, 2026 | September 30, 2026 | December 31, 2026 | March 31, 2027
-Annual Recurring Revenue (ARR) | $427 | $440 | $459 | $475 | $501 | $512
+Annual Recurring Revenue (ARR) | $427 | $438 | $459 | $475 | $501 | $512
 Dollar-based Net Retention Rate (NRR) | 100% | 101% | 104% | 104% | 105% | 106%
 Dollar-based Net Retention Rate (NRR TTM) | 97% | 98% | 99% | 102% | 104% | 105%
