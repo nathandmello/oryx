@@ -1,1 +1,13 @@
-default_permissions = ":workspace"
+default_permissions = "oryx"
+approval_policy = { granular = { sandbox_approval = false, rules = false, mcp_elicitations = true, request_permissions = false, skill_approval = false } }
+
+[permissions.oryx.filesystem]
+":root" = "read"
+":tmpdir" = "write"
+":slash_tmp" = "write"
+
+[permissions.oryx.filesystem.":workspace_roots"]
+"studio" = "write"
+"studio/.oryx-approvals" = "read"
+"studio/.git/config" = "read"
+"studio/.git/hooks" = "read"

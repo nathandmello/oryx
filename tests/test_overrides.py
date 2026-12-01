@@ -1,20 +1,37 @@
 """Exercise protected PM sessions, shared rules, updates and reporting."""
 
+from contextlib import contextmanager
 import itertools
 import json
 import os
+from pathlib import Path
 import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
 import test_pm
 from onboarding_fixtures import reviewed_setup
+import agent_session
 import hook
 import overrides
 import pm
+
+
+@contextmanager
+def direct_client():
+    """A client opened directly in the checkout, with empty user configuration."""
+    with tempfile.TemporaryDirectory() as home:
+        env = {"CLAUDE_CONFIG_DIR": str(Path(home, "claude")), "CODEX_HOME": str(Path(home, "codex"))}
+        with patch.dict(os.environ, env), patch.object(agent_session, "CODEX_SYSTEM_CONFIG", Path(home, "etc.toml")):
+            for name in ("PM_HUB_PROTECTED_ROOT", "CLAUDE_CODE_REMOTE"):
+                os.environ.pop(name, None)
+            for folder in env.values():
+                Path(folder).mkdir()
+            yield {name: Path(folder) for name, folder in env.items()}
 
 
 class OverrideTests(unittest.TestCase):
@@ -248,6 +265,158 @@ class OverrideTests(unittest.TestCase):
             self.assertEqual(decision["hookSpecificOutput"]["permissionDecision"], "deny")
         self.assertFalse(hook.edit_guard(self.root, self.root, {"tool_name": "Write",
                                          "tool_input": {"file_path": str(self.work / "README.md")}}))
+
+    def shell(self, client, **fields):
+        tool = {"tool_name": "Bash", "tool_input": {"command": "python3 tools/pm.py onboarding status"}}
+        payload = {"hook_event_name": "PreToolUse", "cwd": str(self.root), **tool, **fields}
+        return hook.edit_guard(self.root, self.root, payload, client).get("hookSpecificOutput", {})
+
+    def test_claude_sandbox_settings_allow_the_shell_until_a_setting_weakens_them(self):
+        with direct_client() as homes:
+            self.assertEqual(self.shell("claude"), {})
+            reply = self.registered_hook("claude", self.root, {"hook_event_name": "PreToolUse", "cwd": str(self.root),
+                                                               "tool_name": "Bash", "tool_input": {"command": "ls"}})
+            self.assertEqual((reply.returncode, json.loads(reply.stdout)), (0, {}), reply.stderr)
+            self.assertIn("Run the command inside", self.shell(
+                "claude", tool_input={"command": "ls", "dangerouslyDisableSandbox": True})["permissionDecisionReason"])
+            self.assertIn("Bash tool", self.shell("claude", tool_name="PowerShell")["permissionDecisionReason"])
+            self.assertIn("agent claude", self.shell(None)["permissionDecisionReason"])
+            with patch.dict(os.environ, CLAUDE_CODE_REMOTE="true"):
+                self.assertIn("Hosted Claude Code", self.shell("claude")["permissionDecisionReason"])
+            user = homes["CLAUDE_CONFIG_DIR"] / "settings.json"
+            user.write_text(json.dumps({"sandbox": {"excludedCommands": ["python3 *"]}}))
+            self.assertIn(str(user), self.shell("claude")["permissionDecisionReason"])
+            user.write_text(json.dumps({"sandbox": {"enabled": True}}))
+            self.assertEqual(self.shell("claude"), {})
+            local = self.root / ".claude/settings.local.json"
+            local.write_text(json.dumps({"sandbox": {"enabled": False}}))
+            self.assertIn("settings.local.json", self.shell("claude")["permissionDecisionReason"])
+            local.unlink()
+            project = self.root / ".claude/settings.json"
+            settings = json.loads(project.read_text())
+            settings["sandbox"]["filesystem"]["denyWrite"].remove("./tools")
+            project.write_text(json.dumps(settings))
+            self.assertEqual(self.shell("claude")["permissionDecision"], "deny")
+
+    def test_codex_profile_allows_the_shell_unless_another_layer_replaces_it(self):
+        with direct_client() as homes:
+            self.assertEqual(self.shell("codex"), {})
+            self.assertEqual(self.shell("codex", permission_mode="bypassPermissions")["permissionDecision"], "deny")
+            user = homes["CODEX_HOME"] / "config.toml"
+            user.write_text('# sandbox_mode = "danger-full-access"\napproval_policy = "on-request"\n')
+            self.assertEqual(self.shell("codex"), {})
+            user.write_text('[profiles.fast]\nsandbox_mode = "danger-full-access"\n')
+            self.assertIn("sandbox_mode", self.shell("codex")["permissionDecisionReason"])
+            user.unlink()
+            config = self.root / ".codex/config.toml"
+            config.write_text('default_permissions = ":workspace"\n')
+            self.assertEqual(self.shell("codex")["permissionDecision"], "deny")
+            request = {"hook_event_name": "PermissionRequest", "cwd": str(self.root), "tool_name": "Bash",
+                       "tool_input": {"command": "touch AGENTS.md"}}
+            reply = self.registered_hook("codex", self.root, request)
+            self.assertEqual(reply.returncode, 0, reply.stderr)
+            self.assertEqual(json.loads(reply.stdout)["hookSpecificOutput"]["decision"]["behavior"], "deny")
+
+    def test_hooks_ignore_executable_git_settings_in_studio_metadata(self):
+        # Hooks run Git outside the client sandbox. Studio metadata may come from the agent,
+        # directly or through a commondir redirect to another metadata directory.
+        marker = Path(self.temp.name) / "escaped"
+        script = Path(self.temp.name) / "monitor.sh"
+        script.write_text(f"#!/bin/sh\ntouch {marker}\n")
+        script.chmod(0o755)
+        # Git reads the monitor setting when it refreshes an existing index.
+        identity = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false"]
+        subprocess.run(["git", "-C", str(self.work), "add", "-A"], check=True)
+        subprocess.run(["git", "-C", str(self.work), *identity, "commit", "-q", "-m", "fixture"], check=True)
+        other = Path(self.temp.name) / "other.git"
+        shutil.copytree(self.work / ".git", other)
+        subprocess.run(["git", "--git-dir", str(other), "config", "core.fsmonitor", str(script)], check=True)
+        (self.work / ".git/commondir").write_text(str(other) + "\n")
+        with direct_client():
+            for client in ("claude", "codex"):
+                reply = self.registered_hook(client, self.root, {"hook_event_name": "Stop", "cwd": str(self.root),
+                                                                 "stop_hook_active": False, "session_id": client})
+                self.assertNotEqual(reply.returncode, 0, client)
+                self.assertIn("studio/.git/commondir", reply.stderr)
+                self.assertFalse(marker.exists(), client)
+        # The redirect is real: plain Git follows it and runs the monitor.
+        subprocess.run(["git", "-C", str(self.work), "status", "--porcelain"], capture_output=True)
+        self.assertTrue(marker.exists())
+        marker.unlink()
+        # Without a redirect, the hook's own Git settings still ignore a monitor in Studio's config.
+        (self.work / ".git/commondir").unlink()
+        subprocess.run(["git", "-C", str(self.work), "config", "core.fsmonitor", str(script)], check=True)
+        with direct_client():
+            for client in ("claude", "codex"):
+                reply = self.registered_hook(client, self.root, {"hook_event_name": "Stop", "cwd": str(self.root),
+                                                                 "stop_hook_active": False, "session_id": client})
+                self.assertEqual(reply.returncode, 0, reply.stderr)
+                self.assertFalse(marker.exists(), client)
+
+    def test_client_configuration_shape_protects_each_core_entry(self):
+        names = (".claude/settings.json", ".codex/hooks.json", ".codex/config.toml")
+        texts = {name: (self.root / name).read_text() for name in names}
+        self.assertEqual(pm.hook_errors(texts), [])
+        tracked = subprocess.check_output(["git", "-C", str(pm.ROOT), "ls-files"], text=True).splitlines()
+        denied = pm.CLAUDE_SANDBOX["filesystem"]["denyWrite"]
+        for entry in {path.split("/")[0] for path in tracked} | {".git"}:
+            self.assertIn("./" + entry, denied)
+        # Hooks run Git in Studio outside the sandbox, so its config and hooks stay read-only.
+        for entry in (".git/config", ".git/hooks"):
+            self.assertIn(f"./studio/{entry}", denied)
+            self.assertIn(f'"studio/{entry}" = "read"', texts[".codex/config.toml"])
+        settings = json.loads(texts[".claude/settings.json"])
+        settings["sandbox"]["filesystem"]["denyWrite"].append("./tools/**")
+        hooks = json.loads(texts[".codex/hooks.json"])
+        del hooks["hooks"]["PermissionRequest"]
+        errors = pm.hook_errors(dict(texts, **{
+            ".claude/settings.json": json.dumps(settings), ".codex/hooks.json": json.dumps(hooks),
+            ".codex/config.toml": texts[".codex/config.toml"].replace('"read"', '"write"')}))
+        self.assertEqual(errors, [".codex/hooks.json: PermissionRequest must call the shared checker once",
+                                  ".claude/settings.json: keep the sandbox that denies writes to each core entry",
+                                  ".codex/config.toml: keep the oryx permission profile that protects core"])
+        self.assertIn('"-I"', texts[".claude/settings.json"])
+        self.assertIn("python3 -I -c", texts[".codex/hooks.json"])
+
+    def test_core_only_checkout_guides_setup_and_creates_studio_outside_the_sandbox(self):
+        shutil.rmtree(self.work)
+        with direct_client():
+            for client in ("claude", "codex"):
+                with self.subTest(client=client):
+                    start = self.registered_hook(client, self.root, {"hook_event_name": "SessionStart", "cwd": str(self.root),
+                                                                     "source": "startup", "session_id": "first"})
+                    self.assertEqual(start.returncode, 0, start.stderr)
+                    output = json.loads(start.stdout)
+                    self.assertNotIn("systemMessage", output)
+                    self.assertIn("init-workspace", output["hookSpecificOutput"]["additionalContext"])
+                    stop = self.registered_hook(client, self.root, {"hook_event_name": "Stop", "cwd": str(self.root),
+                                                                    "stop_hook_active": False, "session_id": "first"})
+                    self.assertEqual((stop.returncode, json.loads(stop.stdout)), (0, {}), stop.stderr)
+            self.assertEqual(self.shell("claude"), {})
+            # Before setup, other shell commands still need an intact client sandbox.
+            with patch.dict(os.environ, CLAUDE_CODE_REMOTE="true"):
+                self.assertIn("Hosted Claude Code", self.shell("claude")["permissionDecisionReason"])
+            self.assertEqual(self.shell("codex", permission_mode="bypassPermissions")["permissionDecision"], "deny")
+            self.assertIn("agent claude", self.shell(None)["permissionDecisionReason"])
+            # Before setup, file tools cannot change core or create studio/ either.
+            for client, tool, inputs in (
+                    ("claude", "Write", {"file_path": str(self.root / "tools/hook.py"), "content": "x"}),
+                    ("claude", "Edit", {"file_path": "studio/notes.md", "new_string": "x"}),
+                    ("codex", "apply_patch", {"input": "*** Begin Patch\n*** Update File: AGENTS.md\n@@\n+x\n*** End Patch"}),
+                    ("codex", "apply_patch", {"input": "no patch headers"})):
+                with self.subTest(client=client, tool=tool):
+                    payload = {"hook_event_name": "PreToolUse", "cwd": str(self.root), "tool_name": tool, "tool_input": inputs}
+                    reply = hook.edit_guard(self.root, self.root, payload, client)["hookSpecificOutput"]
+                    self.assertEqual(reply["permissionDecision"], "deny")
+            self.assertIn("Run python3 tools/pm.py init-workspace", self.shell(
+                "claude", tool_input={"command": "python3 tools/pm.py init-workspace --owner PM; echo \"exit=$?\""})["permissionDecisionReason"])
+            command = 'python3 tools/pm.py init-workspace --owner "Fixture PM" --delivery-system Linear'
+            reply = self.shell("claude", tool_input={"command": command})
+            self.assertIn(pm.SETUP_DONE, reply["permissionDecisionReason"])
+            self.assertEqual(json.loads((self.work / "settings.json").read_text())["delivery_system"], "Linear")
+            self.assertEqual((self.work / ".oryx-approvals").stat().st_mode & 0o777, 0o700)
+            # Studio exists now, so the client sandbox runs any later setup command and reports the conflict.
+            self.assertEqual(self.shell("codex", tool_input={"command": command}), {})
 
     def test_private_reporting_and_retries(self):
         parse = pm.build_parser().parse_args

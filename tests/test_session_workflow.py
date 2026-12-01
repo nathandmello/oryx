@@ -73,6 +73,46 @@ class SessionWorkflowTests(unittest.TestCase):
             self.assertFalse(session_journal.status(private)["enabled"])
             self.assertFalse(session_journal.read_session(private, "claude", session)["events"])
 
+    def test_studio_journal_stays_out_of_git_checks_and_context_search(self):
+        import subprocess
+        import sys
+        import context_index
+        import task_context
+        def status():
+            return subprocess.run(["git", "-C", str(self.work), "status", "--porcelain"],
+                                  capture_output=True, text=True, check=True).stdout
+        before = status()
+        exclude = self.work / ".git/info/exclude"
+        original = exclude.read_bytes() if exclude.exists() else None
+        self.cli("journal", "enable")
+        detail = "The marigold rehearsal stays between us."
+        for client in ("Claude", "Codex"):
+            session = client + "-studio"
+            self.turn(client, "UserPromptSubmit", session, turn_id="one", prompt=detail)
+            self.turn(client, "Stop", session, turn_id="one", last_assistant_message="Noted.")
+            events = session_journal.read_session(self.work, client.lower(), session)["events"]
+            self.assertEqual([row["text"] for row in events], [detail, "Noted."])
+        self.assertTrue((self.work / ".oryx/journal/journal.sqlite3").is_file())
+        # The seeded rule ignores the journal. Studio Git, its exclude file and the Stop check see nothing new.
+        self.assertEqual(status(), before)
+        self.assertEqual(exclude.read_bytes() if exclude.exists() else None, original)
+        def check():
+            result = subprocess.run([sys.executable, str(self.root / "tools/pm.py"), "check"], cwd=self.root,
+                                    capture_output=True, text=True)
+            return result.stdout + result.stderr
+        self.assertNotIn(".oryx", check())
+        gitignore = self.work / ".gitignore"
+        seeded = gitignore.read_text()
+        gitignore.write_text(seeded.replace("/.oryx/\n", ""))
+        self.assertIn(".oryx/journal/journal.sqlite3: keep local journal storage out of Studio Git", check())
+        gitignore.write_text(seeded)
+        with tempfile.TemporaryDirectory() as cache, \
+                patch.object(context_index, "cache_path", return_value=Path(cache) / "index.sqlite"):
+            found = json.dumps(task_context.resolve(self.work, "Where is the marigold rehearsal?",
+                                                    explicit={"company": True}, explain=True))
+        self.assertNotIn("marigold", found)
+        self.assertNotIn(".oryx", found)
+
     def test_explicit_source_exclusions_and_session_pause_survive_separate_hook_processes(self):
         session_journal.configure(self.work, enabled=True)
         for client in ("Claude", "Codex"):

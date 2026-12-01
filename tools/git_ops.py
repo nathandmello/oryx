@@ -237,8 +237,9 @@ def run(root, role, operation):
                 blob = subprocess.run(["git", "-C", str(path), "cat-file", "blob", f"HEAD:{rel}"], capture_output=True)
                 if blob.returncode or conversion.digest(blob.stdout) != expected:
                     raise ValueError(f"Save the verified recovery archive in the private commit: {rel}")
-        workspace.git(path, "-c", "push.followTags=false", "push", "--set-upstream", "origin",
-                      f"HEAD:refs/heads/{branch}")
+        # Client sandboxes keep Git config read-only, so set the upstream only on the first push.
+        workspace.git(path, "-c", "push.followTags=false", "push", *([] if tracking else ["--set-upstream"]),
+                      "origin", f"HEAD:refs/heads/{branch}")
         return f"Pushed {role} branch {branch} to its confirmed origin."
     workspace.git(path, "fetch", "origin", f"refs/heads/{branch}")
     fetched = workspace.git(path, "rev-parse", "FETCH_HEAD^{commit}")

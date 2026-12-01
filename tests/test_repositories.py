@@ -37,6 +37,12 @@ class RepositoryTests(unittest.TestCase):
             "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull,
             "GIT_AUTHOR_NAME": "Fixture PM", "GIT_AUTHOR_EMAIL": "fixture@example.invalid",
             "GIT_COMMITTER_NAME": "Fixture PM", "GIT_COMMITTER_EMAIL": "fixture@example.invalid",
+            # Released updaters back up .git while Git's background maintenance may still write
+            # lock files after a fetch. Older releases cannot skip them, so keep maintenance off.
+            "GIT_CONFIG_COUNT": "3",
+            "GIT_CONFIG_KEY_0": "maintenance.auto", "GIT_CONFIG_VALUE_0": "false",
+            "GIT_CONFIG_KEY_1": "gc.auto", "GIT_CONFIG_VALUE_1": "0",
+            "GIT_CONFIG_KEY_2": "fetch.writeCommitGraph", "GIT_CONFIG_VALUE_2": "false",
         })
         environment.start()
         self.addCleanup(environment.stop)

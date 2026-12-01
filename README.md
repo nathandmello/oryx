@@ -26,20 +26,19 @@ The local browser app lets you present the roadmap, review priorities, and work 
 
 ## Quick start
 
-Install Git, Python 3.9 or later, and either Codex CLI or Claude Code. On Linux or WSL2, protected sessions need bubblewrap with working user namespaces. On macOS, they use `sandbox-exec`.
+Install Git, Python 3.9 or later, and either Codex CLI or Claude Code. On Linux or WSL2, install bubblewrap with working user namespaces. Claude Code also needs socat. macOS uses its built-in Seatbelt sandbox.
 
 1. Clone this repository using GitHub’s **Code** button and open a terminal in the checkout.
-2. Start a protected session with your preferred client.
+2. Open your client in the checkout. Sign in if prompted. Review and trust the Oryx project settings and hooks.
 
    | Client | Run from the checkout |
    | --- | --- |
-   | Codex CLI | `python3 tools/pm.py agent codex` |
-   | Claude Code | `python3 tools/pm.py agent claude` |
+   | Codex CLI | `codex` |
+   | Claude Code | `claude` |
 
-3. **Step 0 — Set up your workspace.** Create a workspace or restore one from a private GitHub repository.
-   Choose local storage or let Oryx connect GitHub. GitHub setup requires the GitHub CLI (`gh`).
-   If you already have a local workspace, launch normally or add `--setup` to revisit GitHub setup.
-4. Sign in to your client if prompted. Review and trust the Oryx project hooks.
+3. **Step 0 — Set up your workspace.** Your agent creates a local workspace with you. Its sandbox keeps the core software read-only.
+4. To restore a workspace from a private GitHub repository, start a protected session instead. Run `python3 tools/pm.py agent codex` or `agent claude`.
+   GitHub setup requires the GitHub CLI (`gh`). Add `--setup` to revisit GitHub setup.
 
 Oryx asks before creating a GitHub repository or sending the first commit.
 If an earlier run created the repository, choose **Connect** to resume.

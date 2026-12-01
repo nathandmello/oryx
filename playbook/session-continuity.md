@@ -38,7 +38,9 @@ The journal records visible human and assistant text. It excludes tool events, d
 
 ## Storage and deletion
 
-Your local state directory holds one owner-only journal per Studio checkout. On Unix, the base is `$XDG_STATE_HOME/oryx/journals` or `~/.local/state/oryx/journals`. Oryx backups, general context search, and Git exports omit it. Restoring Studio elsewhere restores reviewed handoffs. Local transcript references can be unavailable there.
+Each Studio keeps its journal in `studio/.oryx/journal/`. Only your user account can open it. Studio Git ignores the folder, so sync never commits or pushes it. General context search omits it. Oryx installation backups include it.
+
+Before it records, Oryx checks that Git ignores the journal. A Studio without the rule gets it in its local Git exclude file. A restored backup includes the journal. A Studio cloned from its remote starts without one. Local transcript references can be unavailable on another computer.
 
 Retention defaults to 90 days. Launching the journal hooks or running a journal command expires old turns. Expiry removes their text, checkpoints, and lookup entries together. Shortening retention takes effect immediately.
 
@@ -53,16 +55,13 @@ Deletion removes Oryx’s journal copies. Your client controls its own history. 
 
 ## Manage a moved or removed Studio
 
-A moved or newly created Studio starts with recording disabled. The original journal stays in your local state directory.
-Recording requires a filesystem that reports directory creation time. On other filesystems, status explains the limitation and session pauses still work.
+The journal moves with its Studio. Removing Studio removes its journal. A newly created Studio starts with recording disabled.
 
-Before moving Studio, run `journal status` to see its store ID. After a move, list owner-local store IDs and modification times from your terminal.
+Releases before 0.17 kept journals in your local state directory. On first use, Oryx moves this Studio's journal into Studio and removes the old copy. Journals of other Studios stay there. List and erase them from your terminal.
 
 ```sh
 python3 tools/pm.py journal stores
-python3 tools/pm.py journal prune --store STORE_ID
 python3 tools/pm.py journal delete-store STORE_ID
 ```
 
-These commands also work from a core checkout without Studio. Choose the exact store ID for maintenance.
-Pruning applies that store’s retention period. Deleting the store erases its conversations, pauses, and recording consent.
+These commands also work from a core checkout without Studio. Choose the exact store ID. Deleting a store erases its conversations, pauses, and recording consent.
