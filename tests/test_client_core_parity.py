@@ -46,6 +46,14 @@ sys.setprofile(observe)
 atexit.register(save)
 '''
 
+ISOLATED_SHIM = '''import sys
+flag, option, script, *args = sys.argv[1:]
+assert (flag, option) == ("-I", "-c"), sys.argv
+sys.argv = ["-c", *args]
+del sys.path[0]
+exec(compile(script, "<string>", "exec"), {"__name__": "__main__"})
+'''
+
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
@@ -64,8 +72,13 @@ def exercise(client, directory):
         watch = {str(root / path): names for path, names in FUNCTIONS.items()}
         trace = directory / "calls.jsonl"
         env = {"PYTHONPATH": str(directory), "XDG_STATE_HOME": str(directory / "state"),
-               "ORYX_TEST_WATCH": json.dumps(watch), "ORYX_TEST_TRACE": str(trace)}
+               "ORYX_TEST_WATCH": json.dumps(watch), "ORYX_TEST_TRACE": str(trace),
+               "PATH": str(directory) + os.pathsep + os.environ["PATH"]}
         (directory / "sitecustomize.py").write_text(OBSERVER)
+        # Registered hooks run isolated python3, which ignores PYTHONPATH. This shim keeps the observer.
+        shim = directory / "python3"
+        shim.write_text(f"#!{sys.executable}\n" + ISOLATED_SHIM)
+        shim.chmod(0o755)
         def turn(text, tid):
             event = {"hook_event_name": "UserPromptSubmit", "cwd": str(root), "session_id": "same-work",
                      "turn_id": tid, "prompt": text}

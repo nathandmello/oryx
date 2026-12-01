@@ -7,6 +7,7 @@
             "type": "command",
             "command": "python3",
             "args": [
+              "-I",
               "-c",
               "from pathlib import Path\nimport os, runpy, sys\ncwd = Path.cwd().resolve()\nbound = os.environ.get(\"PM_HUB_PROTECTED_ROOT\")\ncandidates = (Path(bound).resolve(),) if bound else (cwd, *cwd.parents)\nroots = [root for root in candidates if cwd.is_relative_to(root)\n         and (root / \"playbook/release.json\").is_file() and (root / \"tools/hook.py\").is_file()]\nif len(roots) != 1:\n    print(\"Cannot identify a single oryx checkout for this directory. Open a protected PM session from the intended checkout.\", file=sys.stderr)\n    sys.exit(2)\nroot = roots[0]\nsys.path.insert(0, str(root / \"tools\"))\nrunpy.run_path(str(root / \"tools/hook.py\"), run_name=\"__main__\")",
               "claude"
@@ -23,6 +24,7 @@
             "type": "command",
             "command": "python3",
             "args": [
+              "-I",
               "-c",
               "from pathlib import Path\nimport os, runpy, sys\ncwd = Path.cwd().resolve()\nbound = os.environ.get(\"PM_HUB_PROTECTED_ROOT\")\ncandidates = (Path(bound).resolve(),) if bound else (cwd, *cwd.parents)\nroots = [root for root in candidates if cwd.is_relative_to(root)\n         and (root / \"playbook/release.json\").is_file() and (root / \"tools/hook.py\").is_file()]\nif len(roots) != 1:\n    print(\"Cannot identify a single oryx checkout for this directory. Open a protected PM session from the intended checkout.\", file=sys.stderr)\n    sys.exit(2)\nroot = roots[0]\nsys.path.insert(0, str(root / \"tools\"))\nrunpy.run_path(str(root / \"tools/hook.py\"), run_name=\"__main__\")",
               "claude"
@@ -39,6 +41,7 @@
             "type": "command",
             "command": "python3",
             "args": [
+              "-I",
               "-c",
               "from pathlib import Path\nimport os, runpy, sys\ncwd = Path.cwd().resolve()\nbound = os.environ.get(\"PM_HUB_PROTECTED_ROOT\")\ncandidates = (Path(bound).resolve(),) if bound else (cwd, *cwd.parents)\nroots = [root for root in candidates if cwd.is_relative_to(root)\n         and (root / \"playbook/release.json\").is_file() and (root / \"tools/hook.py\").is_file()]\nif len(roots) != 1:\n    print(\"Cannot identify a single oryx checkout for this directory. Open a protected PM session from the intended checkout.\", file=sys.stderr)\n    sys.exit(2)\nroot = roots[0]\nsys.path.insert(0, str(root / \"tools\"))\nrunpy.run_path(str(root / \"tools/hook.py\"), run_name=\"__main__\")",
               "claude"
@@ -56,6 +59,7 @@
             "type": "command",
             "command": "python3",
             "args": [
+              "-I",
               "-c",
               "from pathlib import Path\nimport os, runpy, sys\ncwd = Path.cwd().resolve()\nbound = os.environ.get(\"PM_HUB_PROTECTED_ROOT\")\ncandidates = (Path(bound).resolve(),) if bound else (cwd, *cwd.parents)\nroots = [root for root in candidates if cwd.is_relative_to(root)\n         and (root / \"playbook/release.json\").is_file() and (root / \"tools/hook.py\").is_file()]\nif len(roots) != 1:\n    print(\"Cannot identify a single oryx checkout for this directory. Open a protected PM session from the intended checkout.\", file=sys.stderr)\n    sys.exit(2)\nroot = roots[0]\nsys.path.insert(0, str(root / \"tools\"))\nrunpy.run_path(str(root / \"tools/hook.py\"), run_name=\"__main__\")",
               "claude"
@@ -72,6 +76,7 @@
             "type": "command",
             "command": "python3",
             "args": [
+              "-I",
               "-c",
               "from pathlib import Path\nimport os, runpy, sys\ncwd = Path.cwd().resolve()\nbound = os.environ.get(\"PM_HUB_PROTECTED_ROOT\")\ncandidates = (Path(bound).resolve(),) if bound else (cwd, *cwd.parents)\nroots = [root for root in candidates if cwd.is_relative_to(root)\n         and (root / \"playbook/release.json\").is_file() and (root / \"tools/hook.py\").is_file()]\nif len(roots) != 1:\n    print(\"Cannot identify a single oryx checkout for this directory. Open a protected PM session from the intended checkout.\", file=sys.stderr)\n    sys.exit(2)\nroot = roots[0]\nsys.path.insert(0, str(root / \"tools\"))\nrunpy.run_path(str(root / \"tools/hook.py\"), run_name=\"__main__\")",
               "claude"
@@ -88,6 +93,7 @@
             "type": "command",
             "command": "python3",
             "args": [
+              "-I",
               "-c",
               "from pathlib import Path\nimport os, runpy, sys\ncwd = Path.cwd().resolve()\nbound = os.environ.get(\"PM_HUB_PROTECTED_ROOT\")\ncandidates = (Path(bound).resolve(),) if bound else (cwd, *cwd.parents)\nroots = [root for root in candidates if cwd.is_relative_to(root)\n         and (root / \"playbook/release.json\").is_file() and (root / \"tools/hook.py\").is_file()]\nif len(roots) != 1:\n    print(\"Cannot identify a single oryx checkout for this directory. Open a protected PM session from the intended checkout.\", file=sys.stderr)\n    sys.exit(2)\nroot = roots[0]\nsys.path.insert(0, str(root / \"tools\"))\nrunpy.run_path(str(root / \"tools/hook.py\"), run_name=\"__main__\")",
               "claude"
@@ -97,5 +103,31 @@
         ]
       }
     ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "filesystem": {
+      "denyWrite": [
+        "./.agents",
+        "./.claude",
+        "./.codex",
+        "./.git",
+        "./.github",
+        "./.gitignore",
+        "./AGENTS.md",
+        "./CLAUDE.md",
+        "./LICENSE.md",
+        "./README.md",
+        "./playbook",
+        "./templates",
+        "./tests",
+        "./tools",
+        "./studio/.oryx-approvals",
+        "./CLAUDE.local.md",
+        "./AGENTS.override.md"
+      ]
+    }
   }
 }

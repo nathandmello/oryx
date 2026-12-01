@@ -122,7 +122,10 @@ if len(roots) != 1:
 root = roots[0]
 sys.path.insert(0, str(root / "tools"))
 runpy.run_path(str(root / "tools/hook.py"), run_name="__main__")"""
-CODEX_COMMAND = "python3 -c '" + HOOK_SCRIPT + "' codex"
+# -I keeps planted modules in the session directory out of the hook interpreter.
+CODEX_COMMAND = "python3 -I -c '" + HOOK_SCRIPT + "' codex"
+CLAUDE_SANDBOX = agent_session.claude_sandbox(ROOT_FILES | ROOT_DIRS)
+SETUP_DONE = "Initialised studio/ as a separate Git repository. No remote, commit, or push was created."
 
 ARTIFACT = re.compile(
     r"(?:^|[-_ ])(?:prds?|specs?|specifications?|requirements|user[-_ ]stories|"
@@ -292,26 +295,31 @@ def hook_errors(texts: dict[str, str]) -> list[str]:
     for name in (".codex/hooks.json", ".claude/settings.json"):
         try:
             config = json.loads(texts.get(name, ""))
-            if set(config) != {"hooks"}:
-                errors.append(f"{name}: keep client configuration limited to the declared hooks")
-            hooks = config["hooks"]
             claude = name.startswith(".claude")
+            if set(config) != ({"hooks", "sandbox"} if claude else {"hooks"}):
+                errors.append(f"{name}: keep client configuration limited to the declared hooks"
+                              + (" and sandbox" if claude else ""))
+            if claude and config.get("sandbox") != CLAUDE_SANDBOX:
+                errors.append(f"{name}: keep the sandbox that denies writes to each core entry")
+            hooks = config["hooks"]
             handler = {"type": "command", "command": CODEX_COMMAND, "timeout": 15}
             if claude:
-                handler.update(command="python3", args=["-c", HOOK_SCRIPT, "claude"])
+                handler.update(command="python3", args=["-I", "-c", HOOK_SCRIPT, "claude"])
             events = ("SessionStart", "UserPromptSubmit", "Stop", "PreToolUse", "PreCompact", "PostCompact")
-            for event in events if claude else (*events, "PostModelRequest"):
+            for event in events if claude else (*events, "PostModelRequest", "PermissionRequest"):
                 group = {"hooks": [dict(handler, timeout=600 if event == "SessionStart" else 15)]}
                 if event == "PreToolUse":
                     group["matcher"] = "Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell" if claude else "apply_patch|Bash"
+                elif event == "PermissionRequest":
+                    group["matcher"] = "Bash"
                 elif len(hooks.get(event, [])) != 1 or set(hooks[event][0]) != {"hooks"}:
                     errors.append(f"{name}: {event} must run without a matcher")
                 if hooks.get(event) != [group]:
                     errors.append(f"{name}: {event} must call the shared checker once")
-        except (ValueError, KeyError, TypeError):
+        except (ValueError, KeyError, TypeError, AttributeError):
             errors.append(f"{name}: invalid hook configuration")
-    if texts.get(".codex/config.toml", "").strip() != 'default_permissions = ":workspace"':
-        errors.append(".codex/config.toml: preserve the workspace write boundary")
+    if texts.get(".codex/config.toml") != agent_session.codex_config():
+        errors.append(".codex/config.toml: keep the oryx permission profile that protects core")
     return errors
 
 

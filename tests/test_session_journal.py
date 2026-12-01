@@ -486,10 +486,13 @@ class JournalTests(unittest.TestCase):
             self.assertEqual(argv[mask:mask + 7], ["--tmpfs", str(own.parent), "--bind", str(own),
                                                    str(own), "--remount-ro", str(own.parent)])
             self.assertFalse((own/"journal.sqlite3").exists())
+            self.assertIn(f'{json.dumps(str(self.studio / ".oryx-approvals"))}="read"', argv[-1])
             agent_session.launch(self.root,"claude")
-            self.assertNotIn("--settings", launch.call_args.args[1])
+            # The launcher's OS sandbox replaces the project's Claude Code sandbox.
+            self.assertEqual(json.loads(launch.call_args.args[1][-1]), {"sandbox": {"enabled": False}})
             agent_session.launch(self.root,"claude",context_statusline=True)
             settings = json.loads(launch.call_args.args[1][-1])
+            self.assertEqual(settings["sandbox"], {"enabled": False})
             self.assertIn("claude-statusline",settings["statusLine"]["command"])
             with self.assertRaises(ValueError):
                 agent_session.launch(self.root,"codex",context_statusline=True)
