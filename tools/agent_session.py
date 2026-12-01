@@ -23,7 +23,8 @@ CODEX_APPROVALS = {"sandbox_approval": False, "rules": False, "mcp_elicitations"
 CLIENT_INSTRUCTIONS = ("CLAUDE.local.md", "AGENTS.override.md")
 CODEX_SYSTEM_CONFIG = Path("/etc/codex/config.toml")
 # Hooks run Git in Studio outside the client sandbox. Git config and hooks can run commands.
-STUDIO_READ_ONLY = (APPROVAL_HOME, ".git/config", ".git/config.worktree", ".git/hooks", ".git/commondir")
+# List only paths that exist in Studio. A sandbox masks a missing path, and Git fails to read the mask.
+STUDIO_READ_ONLY = (APPROVAL_HOME, ".git/config", ".git/hooks")
 
 
 def read_only_mount(path):

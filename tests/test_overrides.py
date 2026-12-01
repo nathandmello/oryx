@@ -336,11 +336,22 @@ class OverrideTests(unittest.TestCase):
             for client in ("claude", "codex"):
                 reply = self.registered_hook(client, self.root, {"hook_event_name": "Stop", "cwd": str(self.root),
                                                                  "stop_hook_active": False, "session_id": client})
+                self.assertNotEqual(reply.returncode, 0, client)
+                self.assertIn("studio/.git/commondir", reply.stderr)
+                self.assertFalse(marker.exists(), client)
+        # The redirect is real: plain Git follows it and runs the monitor.
+        subprocess.run(["git", "-C", str(self.work), "status", "--porcelain"], capture_output=True)
+        self.assertTrue(marker.exists())
+        marker.unlink()
+        # Without a redirect, the hook's own Git settings still ignore a monitor in Studio's config.
+        (self.work / ".git/commondir").unlink()
+        subprocess.run(["git", "-C", str(self.work), "config", "core.fsmonitor", str(script)], check=True)
+        with direct_client():
+            for client in ("claude", "codex"):
+                reply = self.registered_hook(client, self.root, {"hook_event_name": "Stop", "cwd": str(self.root),
+                                                                 "stop_hook_active": False, "session_id": client})
                 self.assertEqual(reply.returncode, 0, reply.stderr)
                 self.assertFalse(marker.exists(), client)
-        # The guard against a redirect is the hook's own Git settings, not the redirect target.
-        self.assertTrue(subprocess.run(["git", "-C", str(self.work), "status", "--porcelain"],
-                                       capture_output=True).returncode == 0 and marker.exists())
 
     def test_client_configuration_shape_protects_each_core_entry(self):
         names = (".claude/settings.json", ".codex/hooks.json", ".codex/config.toml")

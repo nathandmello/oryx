@@ -697,8 +697,8 @@ INERT_GIT = (("core.fsmonitor", "false"), ("core.hooksPath", os.devnull))
 def inert_git():
     """Hooks run Git outside the client sandbox, on Studio metadata the agent can write.
 
-    Command-line settings take precedence over every Git config file, including one reached
-    through a commondir redirect. Every Git process this hook starts inherits them.
+    Command-line settings take precedence over every Git config file. Every Git process this
+    hook starts inherits them.
     """
     count = int(os.environ.get("GIT_CONFIG_COUNT", "0") or 0)
     for key, value in INERT_GIT:
@@ -723,6 +723,10 @@ def main():
             raise ValueError("Start the session inside this oryx checkout")
         if not cwd.is_dir():
             raise ValueError("The session directory moved or is unavailable. Reopen it at its current location")
+        # Studio is its own repository, never a linked worktree. A commondir file would send this
+        # hook's Git to metadata the client sandbox does not protect, so refuse before any Git runs.
+        if os.path.lexists(pm.storage.private_root(root) / ".git" / "commondir"):
+            raise ValueError("Studio Git metadata points to another directory. Remove studio/.git/commondir")
         client = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in ("claude", "codex") else os.environ.get("PM_HUB_CLIENT")
         if client not in ("claude", "codex"):
             client = None
