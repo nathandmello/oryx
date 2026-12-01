@@ -1,0 +1,27 @@
+Meet Corvane AI Agents
+
+Corvane Agents rewire Corvane from a tool you use to a team you lead. Set them up once, and they run the work on their own.
+
+Put AI to work for you
+
+Agents work as an extension of your team. They analyze your product data to find what matters, then act across the tools you already work in — building cohorts, filing tickets, updating docs — so insight turns into action without the handoff.
+
+10x your productivity with AI Agents
+
+Corvane’s Lead Agent works like an analyst to understand your product data, analyze experiments, create dashboards, segment users, and maintain your taxonomy. Chat with it from anywhere in Corvane.
+
+Build your own Custom Agent
+
+Set up an agent once, give it a job, and it runs on its own — on a schedule or on demand. You decide what it does, how it does it, and which of your tools it can reach.
+
+Agent Connectors
+
+Connect your stack to Corvane’s AI Agents to bring all your tools together with your analytics.
+
+- Get deeper context on product behavior with PRDs, PRs, and team conversations
+- Push updates to your docs, tickets, and channels directly from Corvane
+- Connect Halden, Notion, Slack, Notewell, Linear, Sentry, GitHub, or any MCP-enabled tool
+
+Custom Agents let you set up an agent for a specific recurring job. Give it a name and instructions, point it at the workflow you want it to own, and it runs that job the same way every time — grounded in your Corvane data and connected to the tools your team already uses. The purpose-built agents you may know from earlier this year carry forward as ready-to-use templates.
+
+Corvane agents are designed to work with a natural language interface, making them accessible to team members across all skill levels. You can interact with agents, access analysis, give feedback, and take action based on your comfort level.
