@@ -1,6 +1,7 @@
 """Confirm quickly that a fresh installation starts and both clients' hooks respond."""
 
 import json
+import shutil
 import subprocess
 import sys
 import unittest
@@ -42,3 +43,19 @@ class SmokeTests(unittest.TestCase):
                     if event == "PreToolUse":
                         self.assertEqual(output["permissionDecision"], "deny")
                         self.assertIn("Core is read-only", output["permissionDecisionReason"])
+
+    def test_plain_client_start_sets_up_studio_and_allows_the_sandboxed_shell(self):
+        shutil.rmtree(self.work)
+        setup = 'python3 tools/pm.py init-workspace --owner "Smoke PM" --delivery-system Linear'
+        with test_overrides.direct_client():
+            for client, command in (("claude", setup), ("codex", "python3 tools/pm.py onboarding status")):
+                with self.subTest(client=client):
+                    payload = {"hook_event_name": "PreToolUse", "cwd": str(self.root), "session_id": "smoke",
+                               "tool_name": "Bash", "tool_input": {"command": command}}
+                    reply = self.registered_hook(client, self.root, payload)
+                    self.assertEqual(reply.returncode, 0, reply.stderr)
+                    if command == setup:
+                        self.assertIn("Initialised studio/", reply.stdout)
+                    else:
+                        self.assertEqual(json.loads(reply.stdout), {})
+        self.assertTrue((self.work / ".oryx-approvals").is_dir())

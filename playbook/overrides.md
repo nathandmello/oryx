@@ -5,18 +5,20 @@ The PM can change how any skill works or teach oryx a new workflow in ordinary c
 
 ## Start a PM session
 
-Run from the outer checkout. Step 0 prepares your workspace.
+Open Codex or Claude Code in the outer checkout. Trust its project settings and hooks.
+Its sandbox keeps core and [initiative approval receipts](initiative-approvals.md) read-only.
+Without Studio, the agent runs `pm.py init-workspace` with you.
+
+The launcher is an alternative that can also restore Studio from GitHub.
 
 ```sh
 python3 tools/pm.py agent codex
 python3 tools/pm.py agent claude
 ```
 
-Linux and WSL2 require bubblewrap with working user namespaces. macOS uses sandbox-exec.
-The launcher aligns Studio before startup. Core and [initiative approval receipts](initiative-approvals.md) are read-only during the session.
+Linux and WSL2 require bubblewrap with working user namespaces. Claude Code also needs socat.
 
-Run system updates from the PM's terminal.
-Review and trust the project hooks. Use local filesystem tools for edits to oryx files.
+Run system updates from the PM's terminal. Use local filesystem tools for edits to oryx files.
 Remote connectors and external services have their own permissions.
 
 For templates, fields, columns, and browser layouts, use [workspace customization](customization.md).

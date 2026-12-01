@@ -153,25 +153,28 @@ class BackupTests(unittest.TestCase):
 class ReleaseReviewTests(unittest.TestCase):
     def setUp(self):
         self.head, self.merge = "a" * 40, "b" * 40
-        self.pr = {"changed_files": 0, "head": {"sha": self.head}, "base": {"ref": "main"}, "merged": True, "number": 9,
+        self.pr = {"changed_files": 0, "head": {"sha": self.head}, "merged": True, "number": 9,
+                   "base": {"ref": "main", "repo": {"full_name": "fixture/oryx"}},
                    "merge_commit_sha": self.merge, "body": """## Consumer impact and recovery
 Verified fresh setup and rollback.
 ## Verification limits
 Desktop sessions were outside this fixture.
 """}
-        self.state = {key: {"commit_sha": self.head, "status": "completed", "has_unresolved_findings": False}
-                      for key in ("code_review", "security_review")}
-        self.bot = {"id": 199175422, "login": "chatgpt-codex-connector[bot]"}
+        self.claude = [{"id": 7, "run_number": 3, "run_attempt": 1, "pull_requests": [{"number": 9}],
+                        "conclusion": "success"}]
+        self.threads = [{"isResolved": True, "path": "tools/hook.py"}]
+        self.queries = []
         self.responses = {"git/commits/" + self.head: {"tree": {"sha": "tree"}},
                           "git/commits/" + self.merge: {"tree": {"sha": "tree"}}}
         self.runs = [{"id": 5, "run_number": 5, "run_attempt": 2, "pull_requests": [{"number": 9}], "conclusion": "success"}]
 
-    def api(self, path):
-        if path.startswith("issues/9/comments?"):
-            body = "<!-- codex-pull-request-review-summary -->\n<!-- codex-review-state:v1 " + json.dumps(self.state) + " -->"
-            return [{"user": self.bot, "id": 1, "updated_at": "2026-11-19T12:00:00Z", "body": body}]
-        if "/check-runs?" in path:
-            return {"total_count": 0, "check_runs": []}
+    def api(self, path, method="GET", data=None):
+        if path == "graphql":
+            self.queries.append((method, data["variables"]))
+            page = {"nodes": self.threads, "pageInfo": {"hasNextPage": False, "endCursor": None}}
+            return {"data": {"repository": {"pullRequest": {"reviewThreads": page}}}}
+        if path.startswith("actions/workflows/claude-code-review.yml/"):
+            return {"workflow_runs": self.claude}
         if path.startswith("actions/workflows/review.yml/"):
             return {"workflow_runs": [dict(run, id=4) for run in self.runs]}
         if path.startswith("actions/runs/4/jobs?"):
@@ -227,7 +230,7 @@ Desktop sessions were outside this fixture.
             release_review.browser_impact(pr, self.api)
 
     def test_pr_review_enforces_browser_impact_using_current_description(self):
-        pr = dict(self.pr, changed_files=1, base={"ref": "main", "sha": "c" * 40})
+        pr = dict(self.pr, changed_files=1, base=dict(self.pr["base"], sha="c" * 40))
         event = json.dumps({"pull_request": pr})
         self.responses["pulls/9"] = pr
         self.responses["pulls/9/files?per_page=100&page=1"] = [
@@ -243,50 +246,43 @@ Desktop sessions were outside this fixture.
             with self.assertRaisesRegex(ValueError, "commits changed"):
                 release_review.main()
 
-    def test_checks_current_reviews_and_rejects_stale_or_missing_evidence(self):
-        for key in self.state:
-            original = self.state[key].copy()
-            for change in ({"has_unresolved_findings": True}, {"has_unresolved_findings": None},
-                           {"commit_sha": "c" * 40}, {"status": "running"}):
-                self.state[key] = dict(original, **change)
-                with self.assertRaises(ValueError):
-                    self.gate()
-            self.state[key] = original
+    def test_requires_a_finished_claude_review_of_the_current_commit(self):
         self.gate()
-        self.bot["id"] = 1
-        with self.assertRaisesRegex(ValueError, "summary"):
+        self.assertEqual(self.queries[-1], ("POST", {"owner": "fixture", "name": "oryx", "number": 9, "after": None}))
+        self.claude[0]["conclusion"] = "failure"
+        with self.assertRaisesRegex(ValueError, "claude-code-review.yml"):
+            self.gate()
+        self.claude[0]["conclusion"] = None
+        with self.assertRaises(release_review.RetryPublication):
+            self.gate()
+        # A run for an earlier head or another pull request is not a review of this commit.
+        self.claude[0].update(conclusion="success", pull_requests=[{"number": 4}])
+        with self.assertRaisesRegex(release_review.RetryPublication, "current PR commit"):
             self.gate()
 
-    def test_private_security_result_requires_a_successful_codex_check(self):
-        self.state["security_review"]["has_unresolved_findings"] = None
-        check = {"name": "Codex Security Review", "head_sha": self.head, "conclusion": "success",
-                 "app": {"slug": "chatgpt-codex-connector"}}
-        def api(path):
-            if "/check-runs?" in path:
-                return {"total_count": 1, "check_runs": [check]}
-            return self.api(path)
-        release_review.review(self.pr, api)
-        check["app"]["slug"] = "another-app"
-        with self.assertRaisesRegex(ValueError, "confirmed passing"):
-            release_review.review(self.pr, api)
+    def test_open_review_threads_block_release_until_resolved(self):
+        self.threads.append({"isResolved": False, "path": "tools/snapshots.py"})
+        self.threads.append({"isResolved": False, "path": None})
+        with self.assertRaisesRegex(ValueError, "2 open review thread.*conversation, tools/snapshots.py"):
+            self.gate()
+        for thread in self.threads:
+            thread["isResolved"] = True
+        self.gate()
 
-    def test_combined_pass_must_follow_current_summary_and_come_from_codex(self):
-        self.state["security_review"]["has_unresolved_findings"] = None
-        reaction = {"content": "+1", "user": self.bot, "created_at": "2026-11-19T12:00:01Z"}
-        def api(path):
-            if "/reactions?" in path:
-                return [reaction]
-            data = self.api(path)
-            if "/comments?" in path:
-                data[0]["body"] += "\nCodex reacts with 👍 once all reviews finish with no findings."
-            return data
-        release_review.review(self.pr, api)
-        for changes in ({"user": {"id": 42}}, {"created_at": "2026-11-19T11:59:59Z"}, {"content": "eyes"}):
-            with patch.dict(reaction, changes), self.assertRaises(ValueError):
-                release_review.review(self.pr, api)
-        self.state["security_review"]["commit_sha"] = "d" * 40
-        with self.assertRaises(ValueError):
-            release_review.review(self.pr, api)
+    def test_review_job_waits_for_the_claude_review_to_finish(self):
+        pr = dict(self.pr, base=dict(self.pr["base"], sha="c" * 40))
+        self.responses["pulls/9"] = pr
+        self.claude[0]["conclusion"] = None
+        sleeps = []
+        def sleep(seconds):
+            sleeps.append(seconds)
+            self.claude[0]["conclusion"] = "success"
+        event = json.dumps({"pull_request": pr})
+        with patch.dict(os.environ, GITHUB_EVENT_PATH="fixture-event.json"), \
+                patch("builtins.open", mock_open(read_data=event)), patch.object(release_review, "github", self.api), \
+                patch.object(release_review.time, "sleep", sleep):
+            release_review.main()
+        self.assertEqual(sleeps, [30])
 
     def test_publication_requires_reviewed_tree_latest_green_pr_and_merge(self):
         self.gate()
@@ -303,11 +299,11 @@ Desktop sessions were outside this fixture.
 
     def test_success_for_another_tree_or_a_skipped_receipt_cannot_publish(self):
         for name, conclusion in (("Tested tree old", "success"), ("Tested tree tree", "skipped")):
-            def api(path):
+            def api(path, *args):
                 if path.startswith("actions/runs/5/"):
                     return {"jobs": [{"name": "check", "conclusion": "success",
                                       "steps": [{"name": name, "conclusion": conclusion}]}]}
-                return self.api(path)
+                return self.api(path, *args)
             with self.assertRaisesRegex(ValueError, "CI evidence"):
                 release_review.publication(self.pr, "main", self.merge, api)
 
