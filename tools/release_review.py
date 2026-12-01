@@ -1,9 +1,10 @@
-"""Check browser impact and authenticated reviews for a release candidate."""
+"""Check browser impact and the Claude review for a release candidate."""
 
 import json
 import os
 import re
 import sys
+import time
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -31,12 +32,19 @@ BROWSER_WORKFLOW_FILES = {
 }
 
 
+# The review job waits this long for Claude to finish reviewing.
+REVIEW_WAIT = 25 * 60
+
+
 class RetryPublication(ValueError):
     """GitHub has not finished reporting the candidate or publication."""
 
 
 def github(path, method="GET", data=None):
-    url = f"{os.environ['GITHUB_API_URL']}/repos/{os.environ['GITHUB_REPOSITORY']}/{path}"
+    if path == "graphql":
+        url = os.environ["GITHUB_GRAPHQL_URL"]
+    else:
+        url = f"{os.environ['GITHUB_API_URL']}/repos/{os.environ['GITHUB_REPOSITORY']}/{path}"
     request = Request(url, method=method, data=json.dumps(data).encode() if data is not None else None,
                       headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
                                "Accept": "application/vnd.github+json", "Content-Type": "application/json"})
@@ -44,30 +52,24 @@ def github(path, method="GET", data=None):
         return json.load(response)
 
 
-def codex_bot(item):
-    author = item.get("user") or {}
-    return author.get("login") == "chatgpt-codex-connector[bot]" and author.get("id") == 199175422
+CLAUDE_REVIEW = "claude-code-review.yml"
+THREADS = """query($owner: String!, $name: String!, $number: Int!, $after: String) {
+  repository(owner: $owner, name: $name) { pullRequest(number: $number) {
+    reviewThreads(first: 100, after: $after) { nodes { isResolved path } pageInfo { hasNextPage endCursor } } } } }"""
 
 
-def issue_items(number, resource, api):
-    page = 1
+def unresolved_threads(pr, api):
+    """Return review threads nobody has resolved. Review findings arrive as threads."""
+    owner, name = pr["base"]["repo"]["full_name"].split("/")
+    found, after = [], None
     while True:
-        items = api(f"issues/{number}/{resource}?per_page=100&page={page}")
-        yield from items
-        if len(items) < 100:
-            return
-        page += 1
-
-
-def joint_clearance(pr, summary, api):
-    # Codex documents this reaction as its combined no-findings verdict. Reactions
-    # have no commit ID. Require one strictly newer than the current-head receipt.
-    if "reacts with 👍 once all reviews finish with no findings" not in summary["body"]:
-        return False
-    reactions = [r for r in issue_items(pr["number"], "reactions", api) if codex_bot(r)]
-    if any(r["content"] == "eyes" for r in reactions):
-        return False
-    return any(r["content"] == "+1" and r["created_at"] > summary["updated_at"] for r in reactions)
+        variables = {"owner": owner, "name": name, "number": pr["number"], "after": after}
+        threads = api("graphql", "POST", {"query": THREADS, "variables": variables})
+        threads = threads["data"]["repository"]["pullRequest"]["reviewThreads"]
+        found += [thread for thread in threads["nodes"] if not thread["isResolved"]]
+        if not threads["pageInfo"]["hasNextPage"]:
+            return found
+        after = threads["pageInfo"]["endCursor"]
 
 
 def browser_impact(pr, api):
@@ -105,34 +107,12 @@ def review(pr, api):
         if len(sections) != 1 or not sections[0].strip() or "<!--" in sections[0]:
             raise ValueError(f"Complete the {title} section")
 
-    head = pr["head"]["sha"]
-    summaries = [item for item in issue_items(pr["number"], "comments", api)
-                 if codex_bot(item) and item["body"].startswith("<!-- codex-pull-request-review-summary -->\n")]
-    if not summaries:
-        raise ValueError("Waiting for the Codex review summary")
-    latest = max(summaries, key=lambda item: item["id"])
-    match = re.search(r"^<!-- codex-review-state:v1 (.+) -->$", latest["body"], re.M)
-    if not match:
-        raise ValueError("Codex review state is unavailable")
-    state = json.loads(match[1])
-    for key in ("code_review", "security_review"):
-        result = state[key]
-        if result["commit_sha"] != head or result["status"] != "completed":
-            raise ValueError(f"Waiting for {key} on the current PR commit")
-        if result.get("has_unresolved_findings") is False:
-            continue
-        if key == "security_review" and result.get("has_unresolved_findings") is None:
-            if joint_clearance(pr, latest, api):
-                continue
-            # The public summary can omit private security findings. Use the app's
-            # current-commit check when it supplies the security decision separately.
-            checks = api(f"commits/{head}/check-runs?filter=latest&per_page=100")
-            security = [check for check in checks["check_runs"]
-                        if check["head_sha"] == head and (check.get("app") or {}).get("slug") == "chatgpt-codex-connector"
-                        and check["name"].casefold() in {"codex security", "codex security review"}]
-            if checks["total_count"] <= 100 and security and all(check["conclusion"] == "success" for check in security):
-                continue
-        raise ValueError(f"{key} needs a confirmed passing result for the current PR commit")
+    # Claude reviews a pull request when it is marked ready. A later push needs a fresh review.
+    successful_run(pr, CLAUDE_REVIEW, api, wait_for_start=True)
+    unresolved = unresolved_threads(pr, api)
+    if unresolved:
+        paths = ", ".join(sorted({thread.get("path") or "conversation" for thread in unresolved}))
+        raise ValueError(f"Resolve {len(unresolved)} open review thread(s) before release: {paths}")
 
 
 def detached_pr_runs(pr, runs, api):
@@ -162,11 +142,13 @@ def detached_pr_runs(pr, runs, api):
     return candidates
 
 
-def successful_run(pr, workflow, api):
+def successful_run(pr, workflow, api, *, wait_for_start=False):
     query = urlencode({"head_sha": pr["head"]["sha"], "event": "pull_request", "per_page": 100})
     runs = api(f"actions/workflows/{workflow}/runs?" + query)["workflow_runs"]
     matching = [run for run in runs if any(p["number"] == pr["number"] for p in run["pull_requests"])]
     matching.extend(detached_pr_runs(pr, runs, api))
+    if not matching and wait_for_start:
+        raise RetryPublication(f"Waiting for {workflow} to review the current PR commit")
     latest = max(matching, key=lambda run: (run["run_number"], run["run_attempt"]), default={})
     if latest and latest.get("conclusion") is None:
         raise RetryPublication(f"Waiting for the successful {workflow} run to finish")
@@ -204,7 +186,15 @@ def main():
         if current[ref]["sha"] != submitted[ref]["sha"]:
             raise ValueError("The pull request commits changed. Run review on the current pull request")
     browser_impact(current, github)
-    review(current, github)
+    deadline = time.monotonic() + REVIEW_WAIT
+    while True:
+        try:
+            review(current, github)
+            break
+        except RetryPublication:
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(30)
     latest = github(endpoint)
     if (latest["head"]["sha"], latest["base"]["sha"], latest["body"]) != (
         current["head"]["sha"], current["base"]["sha"], current["body"]
