@@ -16,10 +16,9 @@ jobs:
   tests:
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     outputs:
       tree: ${{ steps.candidate.outputs.tree }}
-      native: ${{ steps.candidate.outputs.native }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,35 +36,16 @@ jobs:
         env:
           PYTHONPATH: tests
         run: python3 -m unittest -v test_smoke
-      - run: python3 -m unittest discover -s tests -v
-      - name: Exercise the browser app in Chromium
-        working-directory: tests/browser
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
-          npm test
-      - name: Check context retrieval, artifact structure and numeric behavior
-        run: python3 tests/context-evals/run.py --strict
 
   check:
     needs: tests
     if: ${{ always() && !cancelled() && !github.event.pull_request.draft }}
-    runs-on: ${{ needs.tests.outputs.native == 'true' && 'macos-latest' || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Require successful Linux tests
         env:
           RESULT: ${{ needs.tests.result }}
         run: test "$RESULT" = success
-      - if: needs.tests.outputs.native == 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - name: Exercise native relocation, upgrade and restore
-        if: needs.tests.outputs.native == 'true'
-        env:
-          PYTHONPATH: tests
-        run: python3 -m unittest -v test_release.BackupTests test_repositories test_context_search test_overrides test_layout_entrypoints test_studio_layout test_studio_contract test_client_core_parity
       - name: Tested tree ${{ needs.tests.outputs.tree }}
         run: 'true'

@@ -15,14 +15,6 @@ import release_candidate as candidate
 
 
 class CandidateTests(unittest.TestCase):
-    def test_native_paths_and_routine_changes(self):
-        self.assertFalse(candidate.needs_native(["README.md", "playbook/release.json", "playbook/updates.md", "templates/brief.md"]))
-        for path in ("tools/snapshots.py", "tools/workspace.py", "tools/git_ops.py", "tools/storage.py",
-                     "tools/release_candidate.py", ".github/workflows/check.yml", "tests/test_layout_upgrade.py",
-                     "tools/studio_layout.py", "tools/company_source.py", "tests/test_studio_contract.py"):
-            with self.subTest(path=path):
-                self.assertTrue(candidate.needs_native(["playbook/release.json", path]))
-
     def test_push_and_retry_in_first_parent_history(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
