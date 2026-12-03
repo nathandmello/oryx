@@ -326,6 +326,8 @@ class OverrideTests(unittest.TestCase):
         script.chmod(0o755)
         # Git reads the monitor setting when it refreshes an existing index.
         identity = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false"]
+        # Background maintenance after the commit can delete a lock file during the copy.
+        identity += ["-c", "maintenance.auto=false", "-c", "gc.auto=0"]
         subprocess.run(["git", "-C", str(self.work), "add", "-A"], check=True)
         subprocess.run(["git", "-C", str(self.work), *identity, "commit", "-q", "-m", "fixture"], check=True)
         other = Path(self.temp.name) / "other.git"
