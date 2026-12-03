@@ -147,6 +147,8 @@ def successful_run(pr, workflow, api, *, wait_for_start=False):
     runs = api(f"actions/workflows/{workflow}/runs?" + query)["workflow_runs"]
     matching = [run for run in runs if any(p["number"] == pr["number"] for p in run["pull_requests"])]
     matching.extend(detached_pr_runs(pr, runs, api))
+    # A push to a draft starts skipped runs. They are not evidence, even with a higher run number.
+    matching = [run for run in matching if run.get("conclusion") != "skipped"]
     if not matching and wait_for_start:
         raise RetryPublication(f"Waiting for {workflow} to review the current PR commit")
     latest = max(matching, key=lambda run: (run["run_number"], run["run_attempt"]), default={})

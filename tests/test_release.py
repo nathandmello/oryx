@@ -284,6 +284,15 @@ Desktop sessions were outside this fixture.
             release_review.main()
         self.assertEqual(sleeps, [30])
 
+    def test_skipped_draft_runs_are_not_review_evidence(self):
+        # A push to a draft starts skipped runs. One can get a higher number than the ready run.
+        self.runs.append(dict(self.runs[0], run_number=6, run_attempt=1, conclusion="skipped"))
+        self.claude.append(dict(self.claude[0], run_number=4, conclusion="skipped"))
+        self.gate()
+        self.runs[0]["conclusion"] = "failure"
+        with self.assertRaisesRegex(ValueError, "successful"):
+            self.gate()
+
     def test_publication_requires_reviewed_tree_latest_green_pr_and_merge(self):
         self.gate()
         self.runs.append(dict(self.runs[0], run_number=6, conclusion="failure"))
