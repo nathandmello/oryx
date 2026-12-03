@@ -1,0 +1,35 @@
+Community ideas
+
+Idea: Dashboard Access Independent of Project Permissions
+Posted: 2027-07-14
+Problem
+Organizations often create executive or portfolio-level dashboards that aggregate metrics across multiple Corvane projects. Today, if a dashboard contains charts from projects a user cannot access, the user is unable to access the dashboard at all.
+This makes it difficult to share cross-product reporting, leadership scorecards, and organization-wide KPI dashboards without granting access to every underlying project.
+Requested Enhancement
+Allow dashboard access to be evaluated independently from project access.
+If a user opens a dashboard:
+Charts from projects they can access should display normally.
+Charts from projects they cannot access should be hidden or replaced with a permission placeholder.
+The user should still be able to access the remainder of the dashboard.
+Additional Enhancement: View-Only Shared Charts
+Allow dashboard owners to designate specific charts as view-only for users who do not have access to the source project.
+With this option:
+Users can view the rendered chart within the dashboard.
+Users cannot open the chart, drill into the analysis, view underlying data, duplicate it, or modify it.
+Project-level security remains fully enforced.
+This would allow organizations to safely share high-level KPIs and executive metrics without exposing access to the underlying project.
+Benefits
+Enables true cross-product and portfolio reporting.
+Reduces the need to grant broad project access solely for dashboard consumption.
+Preserves project-level security and governance.
+Improves visibility into organization-wide KPIs and business performance.
+Provides a better experience for executives and stakeholders who only need to consume published metrics.
+
+Idea: configure the language for Feedback Lens insight summaries and labels
+Posted: 2027-03-30
+We'd like the ability to configure the language for Feedback Lens insight summaries and labels. Currently, all summaries are generated in English even when source feedback is entirely in French. We'd like French to be supported as a default language for AI-generated themes and labels."
+
+Idea: Taskline as an Agent Connector
+Posted: 2027-06-12
+Could you add Taskline as an Agent Connector?
+Taskline MCP is ready and available, with setup instructions here:

@@ -1,0 +1,410 @@
+[
+  {
+    "args": [
+      "catalog"
+    ],
+    "names": {
+      "product": "context/products/agents/overview.md"
+    }
+  },
+  {
+    "args": [
+      "initiative",
+      "propose",
+      "agents"
+    ],
+    "payload": [
+      {
+        "type": "setup",
+        "company": "context/company/overview.md",
+        "product_context": "context/products/agents/overview.md",
+        "max_open": 6,
+        "max_discovery": 2
+      },
+      {
+        "type": "metric",
+        "metric": "agent-active-accounts",
+        "name": "Agent active accounts",
+        "definition": "Accounts with at least one completed agent run in the week",
+        "unit": "accounts",
+        "source": "Agents team metric catalogue"
+      }
+    ]
+  },
+  {
+    "args": [
+      "initiative",
+      "propose",
+      "agents"
+    ],
+    "payload": [
+      {
+        "type": "capture",
+        "initiative": "{product}/org-ai-context",
+        "title": "Org-level AI context for agents",
+        "source": "Corvane AI area roadmap items, AI Controls + Org-Level AI Context",
+        "observed_on": "{today}",
+        "summary": "Admins need one place to give agents company context and controls."
+      },
+      {
+        "type": "describe",
+        "initiative": "{product}/org-ai-context",
+        "problem": "Agents answer without the organisation's own context",
+        "audience": "Admins of enterprise accounts",
+        "outcome": "More agent answers that teams accept without edits",
+        "source": "Corvane AI area roadmap items, AI Controls + Org-Level AI Context"
+      },
+      {
+        "type": "target",
+        "initiative": "{product}/org-ai-context",
+        "metric": "agent-active-accounts",
+        "baseline": "Not yet measured",
+        "target": "Growth of 15 percent over the first measured month",
+        "due": "2026-12-15",
+        "guardrails": "Track agent error rate",
+        "source": "Agents planning review, December 2026"
+      },
+      {
+        "type": "decision",
+        "initiative": "{product}/org-ai-context",
+        "action": "evaluate",
+        "on": "{today}",
+        "reason": "The PM weighed value, fit and timing.",
+        "source": "Agents planning review, December 2026",
+        "evaluation": {
+          "value": "More agent answers that teams accept without edits",
+          "strategic_fit": "Supports the company's investment in AI adoption",
+          "urgency": null,
+          "sources": [],
+          "unknowns": "Adoption baseline is not yet measured"
+        }
+      },
+      {
+        "type": "decision",
+        "initiative": "{product}/org-ai-context",
+        "action": "prepare-brief",
+        "on": "{today}",
+        "reason": "The PM asked for a brief before approval.",
+        "source": "Agents planning review, December 2026"
+      }
+    ]
+  },
+  {
+    "args": [
+      "new",
+      "initiative-brief",
+      "workspace/initiatives/agents/org-ai-context/initiative-brief.md"
+    ],
+    "sections": {
+      "Proposal": "Build org-level ai context for agents. Approve the initiative for the next planning cycle.",
+      "Value and alignment": "More agent answers that teams accept without edits. This supports the company's AI adoption focus.",
+      "Approach and scope": "Ship a first version for enterprise accounts. Exclude self-serve plans at first.",
+      "Delivery and launch": "Brief the field team before general availability. Review adoption one month after launch.",
+      "Assumptions and risks": "Customers will adopt it without services help. Engineering confirms feasibility.",
+      "Sources": "Corvane AI area roadmap items, AI Controls + Org-Level AI Context. Agents planning review, December 2026."
+    }
+  },
+  {
+    "args": [
+      "initiative",
+      "propose",
+      "agents"
+    ],
+    "payload": [
+      {
+        "type": "decision",
+        "initiative": "{product}/org-ai-context",
+        "action": "approve-initiative",
+        "on": "{today}",
+        "reason": "The PM approved the brief.",
+        "source": "Agents planning review, December 2026"
+      }
+    ]
+  },
+  {
+    "args": [
+      "initiative",
+      "propose",
+      "agents"
+    ],
+    "payload": [
+      {
+        "type": "capture",
+        "initiative": "{product}/agent-connectors",
+        "title": "Agent connectors",
+        "source": "Corvane community ideas, Taskline as an Agent Connector",
+        "observed_on": "2027-06-12",
+        "summary": "A customer asked for a connector to their project tool through its MCP server."
+      },
+      {
+        "type": "describe",
+        "initiative": "{product}/agent-connectors",
+        "problem": "Agents cannot act in the tools where teams track work",
+        "audience": "Teams that run agents on a schedule",
+        "outcome": "More agent runs that end in an action in a connected tool",
+        "source": "Corvane community ideas, Taskline as an Agent Connector"
+      },
+      {
+        "type": "target",
+        "initiative": "{product}/agent-connectors",
+        "metric": "agent-active-accounts",
+        "baseline": "Not yet measured",
+        "target": "Growth of 15 percent over the first measured month",
+        "due": "2027-06-04",
+        "guardrails": "Track agent error rate",
+        "source": "Agents planning review, December 2026"
+      },
+      {
+        "type": "decision",
+        "initiative": "{product}/agent-connectors",
+        "action": "evaluate",
+        "on": "{today}",
+        "reason": "The PM weighed value, fit and timing.",
+        "source": "Agents planning review, December 2026",
+        "evaluation": {
+          "value": "More agent runs that end in an action in a connected tool",
+          "strategic_fit": "Supports the company's investment in AI adoption",
+          "urgency": null,
+          "sources": [],
+          "unknowns": "Adoption baseline is not yet measured"
+        }
+      },
+      {
+        "type": "decision",
+        "initiative": "{product}/agent-connectors",
+        "action": "prepare-brief",
+        "on": "{today}",
+        "reason": "The PM asked for a brief before approval.",
+        "source": "Agents planning review, December 2026"
+      }
+    ]
+  },
+  {
+    "args": [
+      "new",
+      "initiative-brief",
+      "workspace/initiatives/agents/agent-connectors/initiative-brief.md"
+    ],
+    "sections": {
+      "Proposal": "Build agent connectors. Approve the initiative for the next planning cycle.",
+      "Value and alignment": "More agent runs that end in an action in a connected tool. This supports the company's AI adoption focus.",
+      "Approach and scope": "Ship a first version for enterprise accounts. Exclude self-serve plans at first.",
+      "Delivery and launch": "Brief the field team before general availability. Review adoption one month after launch.",
+      "Assumptions and risks": "Customers will adopt it without services help. Engineering confirms feasibility.",
+      "Sources": "Corvane community ideas, Taskline as an Agent Connector. Agents planning review, December 2026."
+    }
+  },
+  {
+    "args": [
+      "initiative",
+      "propose",
+      "agents"
+    ],
+    "payload": [
+      {
+        "type": "decision",
+        "initiative": "{product}/agent-connectors",
+        "action": "approve-initiative",
+        "on": "{today}",
+        "reason": "The PM approved the brief.",
+        "source": "Agents planning review, December 2026"
+      }
+    ]
+  },
+  {
+    "args": [
+      "initiative",
+      "propose",
+      "agents"
+    ],
+    "payload": [
+      {
+        "type": "capture",
+        "initiative": "{product}/managed-mcp-auth",
+        "title": "Enterprise-managed MCP auth",
+        "source": "Corvane AI area roadmap items, Enterprise-Managed Auth for Corvane MCP",
+        "observed_on": "{today}",
+        "summary": "IT teams want to govern and revoke AI client access through their identity provider.",
+        "areas": [
+          "product/agents/area/mcp"
+        ]
+      },
+      {
+        "type": "describe",
+        "initiative": "{product}/managed-mcp-auth",
+        "problem": "Each person must authorize MCP access separately",
+        "audience": "IT admins of enterprise accounts",
+        "outcome": "More enterprise accounts that connect MCP",
+        "source": "Corvane AI area roadmap items, Enterprise-Managed Auth for Corvane MCP"
+      },
+      {
+        "type": "target",
+        "initiative": "{product}/managed-mcp-auth",
+        "metric": "agent-active-accounts",
+        "baseline": "Not yet measured",
+        "target": "Growth of 15 percent over the first measured month",
+        "due": "2027-10-27",
+        "guardrails": "Track agent error rate",
+        "source": "Agents planning review, December 2026"
+      },
+      {
+        "type": "decision",
+        "initiative": "{product}/managed-mcp-auth",
+        "action": "evaluate",
+        "on": "{today}",
+        "reason": "The PM weighed value, fit and timing.",
+        "source": "Agents planning review, December 2026",
+        "evaluation": {
+          "value": "More enterprise accounts that connect MCP",
+          "strategic_fit": "Supports the company's investment in AI adoption",
+          "urgency": null,
+          "sources": [],
+          "unknowns": "Adoption baseline is not yet measured"
+        }
+      },
+      {
+        "type": "decision",
+        "initiative": "{product}/managed-mcp-auth",
+        "action": "prepare-brief",
+        "on": "{today}",
+        "reason": "The PM asked for a brief before approval.",
+        "source": "Agents planning review, December 2026"
+      }
+    ]
+  },
+  {
+    "args": [
+      "new",
+      "initiative-brief",
+      "workspace/initiatives/agents/managed-mcp-auth/initiative-brief.md"
+    ],
+    "sections": {
+      "Proposal": "Build enterprise-managed mcp auth. Approve the initiative for the next planning cycle.",
+      "Value and alignment": "More enterprise accounts that connect MCP. This supports the company's AI adoption focus.",
+      "Approach and scope": "Ship a first version for enterprise accounts. Exclude self-serve plans at first.",
+      "Delivery and launch": "Brief the field team before general availability. Review adoption one month after launch.",
+      "Assumptions and risks": "Customers will adopt it without services help. Engineering confirms feasibility.",
+      "Sources": "Corvane AI area roadmap items, Enterprise-Managed Auth for Corvane MCP. Agents planning review, December 2026."
+    }
+  },
+  {
+    "args": [
+      "initiative",
+      "propose",
+      "agents"
+    ],
+    "payload": [
+      {
+        "type": "decision",
+        "initiative": "{product}/managed-mcp-auth",
+        "action": "approve-initiative",
+        "on": "{today}",
+        "reason": "The PM approved the brief.",
+        "source": "Agents planning review, December 2026"
+      }
+    ]
+  },
+  {
+    "args": [
+      "new",
+      "prioritization",
+      "workspace/roadmaps/agents/next-two-quarters.md"
+    ],
+    "sections": {
+      "Objectives and obligations": "Grow AI adoption across enterprise accounts.",
+      "Capacity constraints": "The agents team has 12 engineer-weeks after maintenance.",
+      "Comparison": "| Initiative ID | Assessment |\n| --- | --- |\n| {product}/org-ai-context | Org-level AI context for agents: more agent answers that teams accept without edits. |\n| {product}/agent-connectors | Agent connectors: more agent runs that end in an action in a connected tool. |\n| {product}/managed-mcp-auth | Enterprise-managed MCP auth: more enterprise accounts that connect mcp. |\n\nContext comes first because the other two depend on it.",
+      "Sources": "AI area roadmap items and the agents planning review, December 2026."
+    }
+  },
+  {
+    "args": [
+      "initiative",
+      "propose",
+      "agents"
+    ],
+    "payload": [
+      {
+        "type": "cycle",
+        "cycle": "next-two-quarters",
+        "capacity": 12,
+        "unit": "engineer-weeks",
+        "starts_on": "{today}",
+        "ends_on": "2027-11-30",
+        "options": [
+          "{product}/org-ai-context",
+          "{product}/agent-connectors",
+          "{product}/managed-mcp-auth"
+        ]
+      },
+      {
+        "type": "decision",
+        "initiative": "{product}/org-ai-context",
+        "action": "plan",
+        "on": "{today}",
+        "reason": "The PM ranked the cycle options.",
+        "source": "Agents planning review, December 2026",
+        "cycle": "next-two-quarters",
+        "rank": 1,
+        "horizon": "now",
+        "effort": 3
+      },
+      {
+        "type": "decision",
+        "initiative": "{product}/agent-connectors",
+        "action": "plan",
+        "on": "{today}",
+        "reason": "The PM ranked the cycle options.",
+        "source": "Agents planning review, December 2026",
+        "cycle": "next-two-quarters",
+        "rank": 2,
+        "horizon": "next",
+        "effort": 5
+      },
+      {
+        "type": "decision",
+        "initiative": "{product}/managed-mcp-auth",
+        "action": "plan",
+        "on": "{today}",
+        "reason": "The PM ranked the cycle options.",
+        "source": "Agents planning review, December 2026",
+        "cycle": "next-two-quarters",
+        "rank": 3,
+        "horizon": "later",
+        "effort": 3
+      }
+    ]
+  },
+  {
+    "args": [
+      "initiative",
+      "propose",
+      "agents"
+    ],
+    "payload": [
+      {
+        "type": "capture",
+        "initiative": "{product}/feedback-language",
+        "title": "Feedback Lens summary language",
+        "source": "Corvane community ideas, configure the language for Feedback Lens insight summaries and labels",
+        "observed_on": "2027-03-30",
+        "summary": "A customer wants summaries and labels in the language of the source feedback."
+      },
+      {
+        "type": "capture",
+        "initiative": "{product}/dashboard-access",
+        "title": "Dashboard access across projects",
+        "source": "Corvane community ideas, Dashboard Access Independent of Project Permissions",
+        "observed_on": "2027-07-14",
+        "summary": "Leaders cannot open portfolio dashboards that include charts from projects they cannot access."
+      }
+    ]
+  },
+  {
+    "args": [
+      "roadmap",
+      "--product",
+      "agents"
+    ]
+  }
+]

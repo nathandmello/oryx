@@ -1,0 +1,35 @@
+Principal Product Manager, AI Agents & MCP
+
+About the Role & Team
+
+Agentic Corvane is the team that’s responsible for Corvane's AI agent strategy. The team shipped the Corvane Lead Agent, Custom agents, and our MCP surface, and continues to deliver new products at a fast pace.
+
+The team is small, moves fast and thrives on curiosity, autonomy, and strong cross-functional partnership. We operate with a bias toward rapid iteration and refine our approach as the underlying technology and models advance.
+
+This role is the product lead for this surface area. The successful candidate will set the strategy and vision and lead the design and engineering teams to deliver new innovations, while serving as the company’s thought leader on agentic products.
+
+Responsibilities
+
+- Define the direction for Corvane's agents and MCP surfaces over the next 12 to 24 months, and determine the priorities that will guide investment.
+- Own the product vision for how AI agents help our customers to get to insights faster, make decisions with greater confidence, and take the right actions to improve their products.
+- Advance our MCP capabilities so that customers can work with Corvane from their coding agent, CLI, or IDE, in addition to our own user interface.
+- Create the evals, quality standards, and feedback mechanisms required to measure customer value and iterate on the agent experience.
+- Talk regularly with customers to understand their workflows and identify new opportunities and use cases for AI agents to deliver value.
+- Partner closely with the field organization to enable them to position, demo, and support AI Agent products effectively.
+- Serve as a thought leader on agentic products, establishing best practices both internally and with customers.
+
+Measures of Success
+
+- A clear and inspiring agent and MCP strategy that leadership and the field organization can articulate consistently.
+- Increased adoption of existing agents and MCP capabilities, complemented by new agentic products that address emerging customer needs.
+- Broad MCP adoption within customer workflows outside the Corvane user interface.
+
+Qualifications
+
+- 7+ years of product management experience, including taking 0-to-1 products from concept through delivery.
+- 3+ years building products on AI/ML technologies, with recent hands-on experience in delivering agentic products
+- Fluency in the latest LLM trends, models, and tools, with a strong understanding of context management, latency, eval methods, and common failure modes.
+- Experience building systems that measure whether a probabilistic product is getting better over time.
+- A demonstrated record of executing complex initiatives in close partnership with engineering and design.
+- Comfort operating amid ambiguity, rapid change, and a roadmap that evolves alongside the technology.
+- A consistent history of setting ambitious goals and achieving them through clear strategy, disciplined execution, and effective collaboration.

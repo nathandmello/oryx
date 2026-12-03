@@ -1,0 +1,13 @@
+Product data where you work
+
+Bring trusted behavioral context into Claude, Cursor, ChatGPT, Codex, and more. Ask questions and take action with your existing Corvane permissions.
+
+Investigate without switching tabs
+
+Ask about activation, conversion, retention, experiments, or customer behavior from the AI tool where you’re already planning, building, or investigating.
+
+Ground agents in real behavior
+
+Ground your agents in behavioral data, cohorts, experiments, replays, feedback, and the definitions your team already trusts in Corvane.
+
+Corvane MCP is available to every Corvane customer on every plan, including the free Starter plan. The AI application you connect it to may require a separate account or subscription.

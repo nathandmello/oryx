@@ -1,0 +1,50 @@
+Corvane Announces Fourth Quarter and Fiscal Year 2026 Financial Results
+
+AUSTIN – February 18, 2027 – Corvane, Inc. (Nasdaq: CRVN), the leading AI analytics platform, today announced financial results for its fourth quarter and fiscal year ended December 31, 2026.
+
+“We’re entering a new era of analytics—one where AI can monitor your product around the clock and tell you what’s working, what’s not, and what to build next,” said the co-founder and CEO of Corvane. “That’s why I’m thrilled to announce that we’re launching the first fully autonomous analytics agent. It’s going to reinvent how product decisions get made.”
+
+"We ended the year with one of our highest Net New ARR quarters and a record Free Cash Flow for the full year. We continued to drive adoption of our platform with enterprise and multi-product customers now accounting for 74% of our total ARR,” said the CFO of Corvane. "Looking at 2027, we will continue to focus on improving the use cases and access to Corvane across enterprise organizations and consolidate point solutions into our platform."
+
+Fourth Quarter 2026 Financial Highlights
+Fourth Quarter 2026 | Fourth Quarter 2025 | Y/Y Change
+Annual Recurring Revenue | $501 | $427 | 17%
+Revenue | $125.2 | $107.0 | 17%
+Free Cash Flow | $15.3 | $2.1 | $13.3
+
+Fiscal Year 2026 Financial Highlights
+FY 2026 | FY 2025 | Y/Y Change
+Annual Recurring Revenue | $501 | $427 | 17%
+Revenue | $470.2 | $410.0 | 15%
+Free Cash Flow | $32.2 | $16.0 | $16.2
+
+Fourth Quarter and Recent Business Highlights
+- Introduced Lead Agent, a system-wide AI analyst that continuously understands customer behavior across charts, experiments, and sessions, answers questions, explains why metrics move, and takes action in real time.
+- Built Task Agents, purpose-built AI assistants that monitor dashboards, session playbacks, experiments, and feedback, automatically detect issues, investigate root causes, and recommend next steps.
+- Expanded Model Context Protocol (MCP), a shared behavioral intelligence layer that brings trusted Corvane insights directly into tools like Claude, Cursor, Slack, and Figma, enabling teams to act on customer data without leaving their workflow.
+- Launched Feedback Lens, the industry’s first customer feedback engine with a proprietary LLM process that automatically turns raw input into prioritized, actionable insights.
+- Acquired Growlytic, reinforcing Corvane’s focus on helping marketers move faster, make smarter decisions, and drive business outcomes from a single platform.
+- Annual Recurring Revenue was $501 million, an increase of 17% year-over-year and an increase of $25 million compared to the third quarter of 2026.
+- Free Cash Flow was $15.3 million, a $13.3 million increase year-over-year.
+- The number of customers with $137,000 or greater in ARR increased to 956, or 18% year-over-year growth.
+- The number of customers with $1.4 million or greater in ARR increased to 77, or 33% year-over-year growth.
+
+Financial Outlook
+First Quarter 2027 | Full Year 2027
+Revenue | $125.6 - $128.4 million | $534.3 - $545.3 million
+
+Definitions of Business Metrics:
+
+Annual Recurring Revenue
+
+The Company defines Annual Recurring Revenue (“ARR”) as the annual recurring revenue of subscription agreements at a point in time based on the terms of customers’ contracts, including certain premium services that are subject to contractual subscription terms and Plus customers that we expect to recur. ARR should be viewed independently of revenue, and does not represent the Company’s GAAP revenue on an annualized basis, as it is an operating metric that can be impacted by contract start and end dates and renewal rates. ARR is also not intended to be a forecast of revenue.
+
+Dollar-Based Net Retention Rate
+
+The Company calculates dollar-based net retention rate as of a period end by starting with the ARR from the cohort of all customers as of 12 months prior to such period-end (the “Prior Period ARR”). The Company then calculates the ARR from these same customers as of the current period-end (the “Current Period ARR”). Current Period ARR includes any expansion and is net of contraction or attrition over the last 12 months, but excludes ARR from new customers as well as any overage charges in the current period. The Company then divides the total Current Period ARR by the total Prior Period ARR to arrive at the dollar-based net retention rate ("NRR"). The Company then calculates the average of the trailing 12-month dollar-based net retention rates, to arrive at the dollar-based net retention rate (“NRR (TTM)”).
+
+Historicals - Key Business Metrics (in millions, except percentages)
+September 30, 2025 | December 31, 2025 | March 31, 2026 | June 30, 2026 | September 30, 2026 | December 31, 2026
+Annual Recurring Revenue (ARR) | $408 | $427 | $438 | $459 | $475 | $501
+Dollar-based Net Retention Rate (NRR) | 98% | 100% | 101% | 104% | 104% | 105%
+Dollar-based Net Retention Rate (NRR TTM) | 97% | 97% | 98% | 99% | 102% | 104%

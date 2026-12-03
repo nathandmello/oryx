@@ -1,0 +1,493 @@
+[
+  {
+    "args": [
+      "onboarding",
+      "select-product"
+    ],
+    "payload": {
+      "subject": "product/agents",
+      "pm_reply": "Yes, start with the agents product."
+    }
+  },
+  {
+    "args": [
+      "product-onboarding",
+      "plan"
+    ],
+    "payload": {
+      "subject": "product/agents",
+      "purpose": "Describe the agents product as it works today.",
+      "sources": [
+        "Corvane agents product page",
+        "Corvane principal PM posting, AI agents and MCP"
+      ],
+      "destinations": [
+        "context/products/agents/overview.md"
+      ],
+      "titles": {
+        "context/products/agents/overview.md": "Corvane Agents"
+      }
+    }
+  },
+  {
+    "args": [
+      "product-onboarding",
+      "approve"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "product-onboarding",
+      "propose"
+    ],
+    "payload": {
+      "source_scope": "Corvane agents product page",
+      "sources": [
+        {
+          "reference": "Corvane agents product page",
+          "date": "undated",
+          "checked_on": "2027-12-01",
+          "coverage": "read",
+          "text_file": "agents-page.txt"
+        }
+      ],
+      "entries": [
+        {
+          "scope": "product",
+          "product": "agents",
+          "topic": "purpose",
+          "source": 1,
+          "location": "Page introduction",
+          "quote": "Corvane Agents rewire Corvane from a tool you use to a team you lead."
+        }
+      ]
+    }
+  },
+  {
+    "args": [
+      "product-onboarding",
+      "accept"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "product",
+      "subject": "product/agents",
+      "topic": "purpose",
+      "outcome": "reviewed",
+      "pm_reply": "That is the pitch. Agents do the work, people direct it."
+    }
+  },
+  {
+    "args": [
+      "product-onboarding",
+      "propose"
+    ],
+    "payload": {
+      "source_scope": "Corvane agents product page",
+      "sources": [
+        {
+          "reference": "Corvane agents product page",
+          "date": "undated",
+          "checked_on": "2027-12-01",
+          "coverage": "read",
+          "text_file": "agents-page.txt"
+        }
+      ],
+      "entries": [
+        {
+          "scope": "product",
+          "product": "agents",
+          "topic": "customers",
+          "source": 1,
+          "location": "Frequently asked questions",
+          "quote": "Corvane agents are designed to work with a natural language interface, making them accessible to team members across all skill levels."
+        }
+      ]
+    }
+  },
+  {
+    "args": [
+      "product-onboarding",
+      "accept"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "product",
+      "subject": "product/agents",
+      "topic": "customers",
+      "outcome": "reviewed",
+      "pm_reply": "Product, data and marketing teams use it, not only analysts."
+    }
+  },
+  {
+    "args": [
+      "product-onboarding",
+      "propose"
+    ],
+    "payload": {
+      "source_scope": "Corvane agents product page",
+      "sources": [
+        {
+          "reference": "Corvane agents product page",
+          "date": "undated",
+          "checked_on": "2027-12-01",
+          "coverage": "read",
+          "text_file": "agents-page.txt"
+        }
+      ],
+      "entries": [
+        {
+          "scope": "product",
+          "product": "agents",
+          "topic": "offer",
+          "source": 1,
+          "location": "Build your own Custom Agent",
+          "quote": "Set up an agent once, give it a job, and it runs on its own — on a schedule or on demand."
+        }
+      ]
+    }
+  },
+  {
+    "args": [
+      "product-onboarding",
+      "accept"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "product",
+      "subject": "product/agents",
+      "topic": "experience",
+      "outcome": "reviewed",
+      "pm_reply": "Most customers start with Lead Agent, then build a custom agent."
+    }
+  },
+  {
+    "args": [
+      "product-onboarding",
+      "propose"
+    ],
+    "payload": {
+      "source_scope": "Corvane agents product page",
+      "sources": [
+        {
+          "reference": "Corvane agents product page",
+          "date": "undated",
+          "checked_on": "2027-12-01",
+          "coverage": "read",
+          "text_file": "agents-page.txt"
+        }
+      ],
+      "entries": [
+        {
+          "scope": "product",
+          "product": "agents",
+          "topic": "contribution",
+          "source": 1,
+          "location": "Put AI to work for you",
+          "quote": "Agents work as an extension of your team."
+        }
+      ]
+    }
+  },
+  {
+    "args": [
+      "product-onboarding",
+      "accept"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "product",
+      "subject": "product/agents",
+      "topic": "business-value",
+      "outcome": "reviewed",
+      "pm_reply": "Agents should deepen platform use and help retention."
+    }
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "product",
+      "subject": "product/agents",
+      "topic": "performance",
+      "outcome": "open",
+      "pm_reply": "We have no agent adoption figures I trust yet. Leave it open."
+    }
+  },
+  {
+    "args": [
+      "product-onboarding",
+      "propose"
+    ],
+    "payload": {
+      "source_scope": "Corvane principal PM posting, AI agents and MCP",
+      "sources": [
+        {
+          "reference": "Corvane principal PM posting, AI agents and MCP",
+          "date": "undated",
+          "checked_on": "2027-12-01",
+          "coverage": "read",
+          "text_file": "posting-pm.txt"
+        }
+      ],
+      "entries": [
+        {
+          "scope": "product",
+          "product": "agents",
+          "topic": "constraints",
+          "source": 1,
+          "location": "About the Role & Team",
+          "quote": "We operate with a bias toward rapid iteration and refine our approach as the underlying technology and models advance."
+        }
+      ]
+    }
+  },
+  {
+    "args": [
+      "product-onboarding",
+      "accept"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "product",
+      "subject": "product/agents",
+      "topic": "environment",
+      "outcome": "reviewed",
+      "pm_reply": "Model changes set our pace. We iterate fast."
+    }
+  },
+  {
+    "args": [
+      "product-onboarding",
+      "finish"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "onboarding",
+      "select-area"
+    ],
+    "payload": {
+      "subject": "product/agents/area/mcp",
+      "pm_reply": "Let's cover the MCP server too.",
+      "offer_profiles": false
+    }
+  },
+  {
+    "args": [
+      "product-onboarding",
+      "plan"
+    ],
+    "payload": {
+      "subject": "product/agents/area/mcp",
+      "purpose": "Describe the MCP server as it works today.",
+      "sources": [
+        "Corvane MCP product page"
+      ],
+      "destinations": [
+        "context/products/agents/surfaces/mcp/overview.md"
+      ],
+      "titles": {
+        "context/products/agents/surfaces/mcp/overview.md": "MCP server"
+      }
+    }
+  },
+  {
+    "args": [
+      "product-onboarding",
+      "approve"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "product-onboarding",
+      "propose"
+    ],
+    "payload": {
+      "source_scope": "Corvane MCP product page",
+      "sources": [
+        {
+          "reference": "Corvane MCP product page",
+          "date": "undated",
+          "checked_on": "2027-12-01",
+          "coverage": "read",
+          "text_file": "mcp-page.txt"
+        }
+      ],
+      "entries": [
+        {
+          "scope": "product",
+          "product": "agents",
+          "topic": "offer",
+          "source": 1,
+          "location": "Frequently asked questions",
+          "quote": "Corvane MCP is available to every Corvane customer on every plan, including the free Starter plan.",
+          "product_area": "mcp"
+        }
+      ]
+    }
+  },
+  {
+    "args": [
+      "product-onboarding",
+      "accept"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "area",
+      "subject": "product/agents/area/mcp",
+      "topic": "purpose",
+      "outcome": "reviewed",
+      "pm_reply": "MCP brings our data into the tools customers already use."
+    }
+  },
+  {
+    "args": [
+      "product-onboarding",
+      "propose"
+    ],
+    "payload": {
+      "source_scope": "Corvane MCP product page",
+      "sources": [
+        {
+          "reference": "Corvane MCP product page",
+          "date": "undated",
+          "checked_on": "2027-12-01",
+          "coverage": "read",
+          "text_file": "mcp-page.txt"
+        }
+      ],
+      "entries": [
+        {
+          "scope": "product",
+          "product": "agents",
+          "topic": "customers",
+          "source": 1,
+          "location": "Investigate without switching tabs",
+          "quote": "Ask about activation, conversion, retention, experiments, or customer behavior from the AI tool where you’re already planning, building, or investigating.",
+          "product_area": "mcp"
+        }
+      ]
+    }
+  },
+  {
+    "args": [
+      "product-onboarding",
+      "accept"
+    ],
+    "payload": {}
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "area",
+      "subject": "product/agents/area/mcp",
+      "topic": "customers",
+      "outcome": "reviewed",
+      "pm_reply": "Builders who work in coding agents and chat tools."
+    }
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "area",
+      "subject": "product/agents/area/mcp",
+      "topic": "experience",
+      "outcome": "open",
+      "pm_reply": "Setup is one connector click. I want to check the failure cases."
+    }
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "area",
+      "subject": "product/agents/area/mcp",
+      "topic": "business-value",
+      "outcome": "reviewed",
+      "pm_reply": "It extends reach beyond our own interface."
+    }
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "area",
+      "subject": "product/agents/area/mcp",
+      "topic": "performance",
+      "outcome": "open",
+      "pm_reply": "No usage numbers yet."
+    }
+  },
+  {
+    "args": [
+      "onboarding",
+      "review-topic"
+    ],
+    "payload": {
+      "stage": "area",
+      "subject": "product/agents/area/mcp",
+      "topic": "environment",
+      "outcome": "reviewed",
+      "pm_reply": "Customer identity providers and permissions shape it."
+    }
+  },
+  {
+    "args": [
+      "product-onboarding",
+      "finish"
+    ],
+    "payload": {}
+  }
+]
