@@ -43,7 +43,7 @@
         "initiative": "{product}/org-ai-context",
         "title": "Org-level AI context for agents",
         "source": "Corvane AI area roadmap items, AI Controls + Org-Level AI Context",
-        "observed_on": "2026-12-01",
+        "observed_on": "{today}",
         "summary": "Admins need one place to give agents company context and controls."
       },
       {
@@ -68,7 +68,7 @@
         "type": "decision",
         "initiative": "{product}/org-ai-context",
         "action": "evaluate",
-        "on": "2026-12-01",
+        "on": "{today}",
         "reason": "The PM weighed value, fit and timing.",
         "source": "Agents planning review, December 2026",
         "evaluation": {
@@ -83,7 +83,7 @@
         "type": "decision",
         "initiative": "{product}/org-ai-context",
         "action": "prepare-brief",
-        "on": "2026-12-01",
+        "on": "{today}",
         "reason": "The PM asked for a brief before approval.",
         "source": "Agents planning review, December 2026"
       }
@@ -115,7 +115,7 @@
         "type": "decision",
         "initiative": "{product}/org-ai-context",
         "action": "approve-initiative",
-        "on": "2026-12-01",
+        "on": "{today}",
         "reason": "The PM approved the brief.",
         "source": "Agents planning review, December 2026"
       }
@@ -158,7 +158,7 @@
         "type": "decision",
         "initiative": "{product}/agent-connectors",
         "action": "evaluate",
-        "on": "2026-12-01",
+        "on": "{today}",
         "reason": "The PM weighed value, fit and timing.",
         "source": "Agents planning review, December 2026",
         "evaluation": {
@@ -173,7 +173,7 @@
         "type": "decision",
         "initiative": "{product}/agent-connectors",
         "action": "prepare-brief",
-        "on": "2026-12-01",
+        "on": "{today}",
         "reason": "The PM asked for a brief before approval.",
         "source": "Agents planning review, December 2026"
       }
@@ -205,7 +205,7 @@
         "type": "decision",
         "initiative": "{product}/agent-connectors",
         "action": "approve-initiative",
-        "on": "2026-12-01",
+        "on": "{today}",
         "reason": "The PM approved the brief.",
         "source": "Agents planning review, December 2026"
       }
@@ -223,7 +223,7 @@
         "initiative": "{product}/managed-mcp-auth",
         "title": "Enterprise-managed MCP auth",
         "source": "Corvane AI area roadmap items, Enterprise-Managed Auth for Corvane MCP",
-        "observed_on": "2026-12-01",
+        "observed_on": "{today}",
         "summary": "IT teams want to govern and revoke AI client access through their identity provider.",
         "areas": [
           "product/agents/area/mcp"
@@ -251,7 +251,7 @@
         "type": "decision",
         "initiative": "{product}/managed-mcp-auth",
         "action": "evaluate",
-        "on": "2026-12-01",
+        "on": "{today}",
         "reason": "The PM weighed value, fit and timing.",
         "source": "Agents planning review, December 2026",
         "evaluation": {
@@ -266,7 +266,7 @@
         "type": "decision",
         "initiative": "{product}/managed-mcp-auth",
         "action": "prepare-brief",
-        "on": "2026-12-01",
+        "on": "{today}",
         "reason": "The PM asked for a brief before approval.",
         "source": "Agents planning review, December 2026"
       }
@@ -298,7 +298,7 @@
         "type": "decision",
         "initiative": "{product}/managed-mcp-auth",
         "action": "approve-initiative",
-        "on": "2026-12-01",
+        "on": "{today}",
         "reason": "The PM approved the brief.",
         "source": "Agents planning review, December 2026"
       }
@@ -329,7 +329,7 @@
         "cycle": "next-two-quarters",
         "capacity": 12,
         "unit": "engineer-weeks",
-        "starts_on": "2026-12-01",
+        "starts_on": "{today}",
         "ends_on": "2027-11-30",
         "options": [
           "{product}/org-ai-context",
@@ -341,7 +341,7 @@
         "type": "decision",
         "initiative": "{product}/org-ai-context",
         "action": "plan",
-        "on": "2026-12-01",
+        "on": "{today}",
         "reason": "The PM ranked the cycle options.",
         "source": "Agents planning review, December 2026",
         "cycle": "next-two-quarters",
@@ -353,7 +353,7 @@
         "type": "decision",
         "initiative": "{product}/agent-connectors",
         "action": "plan",
-        "on": "2026-12-01",
+        "on": "{today}",
         "reason": "The PM ranked the cycle options.",
         "source": "Agents planning review, December 2026",
         "cycle": "next-two-quarters",
@@ -365,7 +365,7 @@
         "type": "decision",
         "initiative": "{product}/managed-mcp-auth",
         "action": "plan",
-        "on": "2026-12-01",
+        "on": "{today}",
         "reason": "The PM ranked the cycle options.",
         "source": "Agents planning review, December 2026",
         "cycle": "next-two-quarters",

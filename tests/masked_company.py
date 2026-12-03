@@ -9,7 +9,7 @@ The driver adds the current revision to each walkthrough or onboarding change. I
 supplies the inspected text of a cited source file, fills a new record's sections when
 a step gives them, and keeps the record IDs that a step names from pm.py catalog.
 Some fixture dates fall after today. The driver caps dates that oryx requires on or
-before today at today.
+before today at today. The {today} placeholder gives the run date to the PM's decisions.
 """
 
 from datetime import date
@@ -69,7 +69,7 @@ def seed(root):
     started = any(pm(root, [command, "status"]).get("revision") for command in REVISIONED[:3])
     if started or (root / "studio/context/company/overview.md").exists():
         raise ValueError("Seed only a fresh Studio")
-    revisions, names = {}, {}
+    revisions, names = {}, {"today": today}
     for path in sorted((FIXTURE / "steps").glob("*.json")):
         for step in json.loads(path.read_text(encoding="utf-8")):
             args = prepare(step["args"], names, today)
